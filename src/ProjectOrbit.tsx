@@ -1,0 +1,205 @@
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import portrait from '../assets/profil.png'
+import skillsPortrait from '../assets/raden-skills-uniform.jpg'
+import Icon from './Icon'
+import { useCopy, type Mode } from './data'
+import { siJavascript, siPhp, siLaravel, siPython, siCplusplus, siTailwindcss } from 'simple-icons'
+
+const skills = [
+  { name: 'JS', logo: siJavascript },
+  { name: 'PHP', logo: siPhp },
+  { name: 'Laravel + Blade', logo: siLaravel },
+  { name: 'Python', logo: siPython },
+  { name: 'C++', logo: siCplusplus },
+  { name: 'Tailwind', logo: siTailwindcss },
+]
+
+const paths = {
+  profile: { tilt: 16, direction: -1 },
+  code: { tilt: -16, direction: -1 },
+}
+type OrbitState = { angle: number, tilt: number, speed: number }
+
+function OrbitLine() {
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <ellipse cx="50" cy="50" rx="50" ry="50" pathLength="1000" />
+    </svg>
+  )
+}
+
+// Share the same angle, tilt and speed across character changes.
+function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: OrbitState, path: typeof paths.profile) {
+  const cards = [...container.querySelectorAll('button')]
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const orbitDuration = 16000
+  const turn = 2 * Math.PI
+  const art = guide.parentElement!
+  let radiusX: number, radiusY: number, frame: number
+  let previousTime: number | null = null
+  let hovered: HTMLButtonElement | null = null
+  let floatPhase = 0
+  const lift = cards.map(() => 0)
+  
+  function positionCards() {
+    const radians = state.tilt * Math.PI / 180
+    const cos = Math.cos(radians)
+    const sin = Math.sin(radians)
+    art.style.setProperty('--tilt', state.tilt + 'deg')
+    art.style.setProperty('--flow', String(-1000 * state.angle / turn))
+    cards.forEach((card, index) => {
+      const phase = state.angle + turn * index / cards.length
+      const depth = Math.sin(phase)
+      const x = radiusX * Math.cos(phase)
+      const y = radiusY * depth
+      const left = cos * x - sin * y
+      const top = sin * x + cos * y + lift[index] * Math.sin(floatPhase + index * 1.2)
+      // Keep orbit placement independent of Motion's entrance and exit transforms.
+      card.style.translate = `calc(-50% + ${left}px) calc(-50% + ${top}px)`
+      card.style.scale = String(0.94 + depth * 0.13)
+      card.style.zIndex = depth >= 0 ? '2' : '0'
+      card.style.setProperty('--depth', String(1 + Math.min(depth, 0) * 0.35))
+    })
+  }
+  
+  function measureOrbit() {
+    radiusX = guide.offsetWidth / 2
+    radiusY = guide.offsetHeight / 2
+    positionCards()
+  }
+  function rotateCards(time: number) {
+    const dt = previousTime === null ? 0 : Math.min(time - previousTime, 64)
+    const blend = 1 - Math.exp(-dt / 165)
+    state.tilt += (path.tilt - state.tilt) * blend
+    // Brake gently, then keep the cards close to their resting positions.
+    const target = hovered ? 0 : path.direction
+    state.speed += (target - state.speed) * (hovered ? 1 - Math.exp(-dt / 85) : blend)
+    if (hovered && Math.abs(state.speed) < 0.001) state.speed = 0
+    floatPhase = (floatPhase + turn * dt / 2600) % turn
+    cards.forEach((card, index) => {
+      const amplitude = hovered ? (card === hovered ? 4 : 1.8) : 0
+      lift[index] += (amplitude - lift[index]) * blend
+    })
+    state.angle = (state.angle + state.speed * turn * dt / orbitDuration) % turn
+    previousTime = time
+    positionCards()
+    frame = requestAnimationFrame(rotateCards)
+  }
+  function updateMotion() {
+    cancelAnimationFrame(frame)
+    previousTime = null
+    if (reducedMotion.matches) {
+      lift.fill(0)
+      state.angle = turn / (2 * cards.length)
+      state.tilt = path.tilt
+      state.speed = path.direction
+      positionCards()
+    }
+    if (!document.hidden && !reducedMotion.matches && !container.querySelector(':focus-visible')) {
+      frame = requestAnimationFrame(rotateCards)
+    }
+  }
+
+  const controller = new AbortController()
+  const options = { signal: controller.signal }
+  for (const card of cards) {
+    card.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') hovered = card
+    }, options)
+    card.addEventListener('pointerleave', () => {
+      if (hovered === card) hovered = null
+    }, options)
+    card.addEventListener('focus', updateMotion, options)
+    card.addEventListener('blur', updateMotion, options)
+  }
+  const observer = new ResizeObserver(measureOrbit)
+  observer.observe(guide)
+  reducedMotion.addEventListener('change', updateMotion, options)
+  document.addEventListener('visibilitychange', updateMotion, options)
+  measureOrbit()
+  updateMotion()
+  return () => {
+    controller.abort()
+    observer.disconnect()
+    cancelAnimationFrame(frame)
+  }
+}
+
+type OrbitProps = {
+  mode: Mode
+  onDetails: () => void
+}
+
+const cardMotion: Variants = {
+  hidden: { opacity: 0, scale: 0.78, y: 8 },
+  visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.32, ease: 'easeOut' } },
+  exit: { opacity: 0, scale: 0.8, y: -5, transition: { duration: 0.16, ease: 'easeIn' } },
+}
+
+type CardProps = OrbitProps & {
+  guide: RefObject<HTMLDivElement | null>
+  orbit: RefObject<OrbitState>
+}
+
+function OrbitCards({ mode, onDetails, guide, orbit }: CardProps) {
+  const present = useIsPresent()
+  const reduce = useReducedMotion()
+  const cards = useRef<HTMLDivElement>(null)
+  const path = paths[mode.icon]
+  useLayoutEffect(() => startOrbit(guide.current!, cards.current!, orbit.current, path), [guide, orbit, path])
+  const variants = reduce ? undefined : cardMotion
+
+  return (
+    <motion.div id="cards" ref={cards} inert={!present}
+      initial="hidden" animate="visible" exit="exit"
+      variants={{ visible: { transition: { staggerChildren: reduce ? 0 : 0.045 } } }}>
+      {mode.icon === 'code' ? skills.map(({ name, logo }) => (
+        <motion.button variants={variants} className="skill-card" key={name} onClick={onDetails}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={logo.path} />
+          </svg>
+          <span>{name}</span>
+        </motion.button>
+      )) : mode.orbit?.map(item => (
+        <motion.button variants={variants} key={item.icon} onClick={onDetails}>
+          <i><Icon name={item.icon} /></i>
+          <span>{item.name}<small>{item.type}</small></span>
+        </motion.button>
+      ))}
+    </motion.div>
+  )
+}
+
+export default function ProjectOrbit(props: OrbitProps) {
+  const { mode } = props
+  const { photo } = useCopy()
+  const activePortrait = mode.icon === 'code' ? skillsPortrait : portrait
+  const reduce = useReducedMotion()
+  const guide = useRef<HTMLDivElement>(null)
+  const orbit = useRef({ angle: Math.PI / 4, tilt: paths.profile.tilt, speed: paths.profile.direction })
+
+  return (
+    <section id="stage" aria-label={mode.title} data-mode={mode.icon}>
+      <div className="art">
+        <div className="halo" aria-hidden="true">
+          <span className="halo-trace" />
+        </div>
+        <div className="orbit orbit-back" ref={guide} aria-hidden="true"><OrbitLine /></div>
+        <AnimatePresence>
+          <motion.div key={mode.icon} className="portrait origin-bottom" data-portrait={mode.icon}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.3 } }}
+            initial={reduce ? false : { opacity: 0, scale: 0.975 }}
+            animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.55 }}>
+            {mode.icon === 'profile' && <img className="portrait-base" src={portrait} alt="" />}
+            <img className="portrait-color" src={activePortrait} alt={photo} fetchPriority="high" />
+          </motion.div>
+        </AnimatePresence>
+        <div className="orbit orbit-front" aria-hidden="true"><OrbitLine /></div>
+        <AnimatePresence mode="wait" initial={false}>
+          <OrbitCards key={mode.icon} {...props} guide={guide} orbit={orbit} />
+        </AnimatePresence>
+      </div>
+    </section>
+  )
+}

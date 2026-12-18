@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState } from 'react'
+
+type FolderAction = 'turn' | 'open' | 'close' | 'hoverCard' | 'slide' | 'land'
+
+export function useFolderSound(muted: boolean) {
+  const audio = useRef<AudioContext | null>(null)
+  const folderMix = useRef<GainNode | null>(null)
+  const nextSlide = useRef(0)
+  const nextHover = useRef(0)
+  const [blocked, setBlocked] = useState(false)
+  const pending = useRef<number | null>(null)
+
+  function prepare() {
+    if (muted || !window.AudioContext) return
+    if (!audio.current) {
+      const ctx = audio.current = new AudioContext()
+      const update = () => {
+        setBlocked(ctx.state !== 'running')
+        if (ctx.state !== 'running' || pending.current === null) return
+        const elapsed = performance.now() - pending.current
+        pending.current = null
+        if (elapsed < 230 && !document.hidden) play(ctx, 'land')
+      }
+      ctx.onstatechange = update
+      update()
+    }
+    return audio.current
+  }
+
+  useEffect(() => {
+    if (muted || !window.AudioContext) return
+    function unlock() {
+      const ctx = prepare()
+      if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
+    }
+    const events = ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']
+    events.forEach(event => window.addEventListener(event, unlock, true))
+    // Prime audio before the first landing. A blocked resume can stay
+    // pending, so avoid creating a new promise for every scroll frame.
+    const scrollEvents = ['wheel', 'scroll', 'touchstart']
+    scrollEvents.forEach(event => window.addEventListener(event, unlock, {
+      passive: true, once: true, capture: true,
+    }))
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) unlock()
+    })
+    const section = document.getElementById('projects')
+    if (section) observer.observe(section)
+    return () => {
+      observer.disconnect()
+      for (const event of [...events, ...scrollEvents]) window.removeEventListener(event, unlock, true)
+      if (audio.current) audio.current.onstatechange = null
+      void audio.current?.close()
+      audio.current = null
+      folderMix.current = null
+      pending.current = null
+      nextHover.current = 0
+    }
+  }, [muted])
+
+  function sound(action: FolderAction) {
+    if (muted || document.hidden) return
+    if (action === 'hoverCard' && performance.now() < nextHover.current) return
+    if (action === 'slide') {
+      if (performance.now() < nextSlide.current) return
+      nextSlide.current = performance.now() + 70
+    }
+    const ctx = prepare()
+    if (!ctx) return
+    if (ctx.state !== 'running') {
+      if (action === 'land') pending.current = performance.now()
+      void ctx.resume().catch(() => {})
+      if (action === 'land' || action === 'hoverCard' || action === 'slide') return
+    }
+    play(ctx, action)
+  }
+
+  function rustle(ctx: AudioContext, output: AudioNode, start: number, duration: number,
+    from: number, to: number, level: number) {
+    const buffer = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) {
+      const t = i / data.length
+      data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) ** 2
+    }
+    const paper = ctx.createBufferSource()
+    paper.buffer = buffer
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(from, start)
+    filter.frequency.exponentialRampToValueAtTime(to, start + duration)
+    const brush = ctx.createGain()
+    brush.gain.value = level
+    paper.connect(filter).connect(brush).connect(output)
+    paper.start(start)
+  }
+
+  function playFolder(opening: boolean, count: number, stagger: number, duration: number) {
+    if (muted || document.hidden) return
+    const ctx = prepare()
+    if (!ctx) return
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
+    const now = ctx.currentTime
+    // Fade the entire previous gesture, including any taps scheduled for later.
+    const previous = folderMix.current?.gain
+    if (previous) {
+      previous.setValueAtTime(previous.value, now)
+      previous.linearRampToValueAtTime(0, now + .04)
+    }
+    const mix = ctx.createGain()
+    mix.gain.setValueAtTime(1, now)
+    mix.connect(ctx.destination)
+    folderMix.current = mix
+    const spread = (count - 1) * stagger
+    nextHover.current = performance.now() + 1000 * (duration + spread)
+
+    // The flap releases first on opening and catches the last card on return.
+    const tapAt = opening ? now + .01 : now + spread + duration * .86
+    const tap = ctx.createOscillator()
+    const gain = ctx.createGain()
+    tap.frequency.setValueAtTime(opening ? 390 : 285, tapAt)
+    tap.frequency.exponentialRampToValueAtTime(opening ? 265 : 158, tapAt + .075)
+    gain.gain.setValueAtTime(0, tapAt)
+    gain.gain.linearRampToValueAtTime(opening ? .046 : .075, tapAt + .008)
+    gain.gain.exponentialRampToValueAtTime(.0001, tapAt + .18)
+    tap.connect(gain).connect(mix)
+    tap.start(tapAt)
+    tap.stop(tapAt + .19)
+
+    const from = opening ? 780 : 2100
+    const to = opening ? 2300 : 560
+    rustle(ctx, mix, now, duration + spread, from, to, .047)
+    const level = .068 / Math.sqrt(Math.min(count, 4))
+    for (let i = 0; i < count; i++) {
+      const pitch = opening ? i : count - 1 - i
+      const start = now + duration * (opening ? .06 : .46) + i * stagger
+      rustle(ctx, mix, start, .104, 1250 + pitch * 115, to, level)
+    }
+  }
+
+  function play(ctx: AudioContext, action: FolderAction) {
+    const slide = action === 'slide'
+    const hover = action === 'hoverCard'
+    nextHover.current = performance.now() + (hover ? 115 : 280)
+    const now = ctx.currentTime
+    const duration = slide ? .126 : hover ? .095 : action === 'turn' ? .19 : action === 'land' ? .135 : .11
+    rustle(ctx, ctx.destination, now, duration, slide ? 1800 : hover ? 1150 : 2400,
+      hover ? 2600 : 650, slide ? .061 : action === 'land' ? .11 : hover ? .032 : .085)
+    if (action === 'slide') return
+    if (action === 'land') {
+      // A soft low knock and a quieter, short-lived upper resonance.
+      const start = now + .025
+      for (const [pitch, level, decay] of [[320, .14, .23], [740, .039, .14]]) {
+        const tone = ctx.createOscillator()
+        const envelope = ctx.createGain()
+        tone.frequency.setValueAtTime(pitch, start)
+        tone.frequency.exponentialRampToValueAtTime(pitch * .69, start + .065)
+        envelope.gain.setValueAtTime(0, start)
+        envelope.gain.linearRampToValueAtTime(level, start + .009)
+        envelope.gain.exponentialRampToValueAtTime(.0001, start + decay)
+        tone.connect(envelope).connect(ctx.destination)
+        tone.start(start)
+        tone.stop(start + decay + .005)
+      }
+      return
+    }
+    const start = now + (action === 'turn' ? .16 : .015)
+    const pitch = { turn: 390, open: 610, close: 290, hoverCard: 523 }[action]
+    const tap = ctx.createOscillator()
+    const gain = ctx.createGain()
+    tap.frequency.setValueAtTime(pitch, start)
+    tap.frequency.exponentialRampToValueAtTime(pitch * (hover ? 1.12 : .48), start + .055)
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(hover ? .021 : .063, start + (hover ? .012 : .003))
+    const end = start + .095
+    gain.gain.exponentialRampToValueAtTime(.0001, end)
+    tap.connect(gain).connect(ctx.destination)
+    tap.start(start)
+    tap.stop(end + .005)
+  }
+  return { sound, playFolder, blocked: blocked && !muted }
+}

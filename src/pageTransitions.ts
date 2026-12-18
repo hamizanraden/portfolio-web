@@ -1,0 +1,45 @@
+import { useLayoutEffect } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+export { gsap, ScrollTrigger }
+
+export function usePageTransitions() {
+  useLayoutEffect(() => {
+    const media = gsap.matchMedia()
+    media.add({
+      motion: '(prefers-reduced-motion: no-preference)',
+      compact: '(max-width: 960px)',
+    }, ({ conditions }) => {
+      if (!conditions?.motion) return
+      const compact = conditions.compact
+      const hero = gsap.timeline({
+        defaults: { ease: 'none', duration: 1 },
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .28 },
+      })
+      hero.to('.hero-atmosphere', { yPercent: 16, scale: 1.12 }, 0)
+        .to('.hero .profile', { y: compact ? 14 : 52, opacity: .15 }, 0)
+        .to('#stage', { y: compact ? 16 : 80, scale: compact ? 1 : 1.055, opacity: 0, duration: .55 }, .45)
+
+      // Reveal each group in its own viewport range on stacked layouts.
+      gsap.from('.keychain', {
+        y: 46, scale: .94, opacity: .15, ease: 'power2.out',
+        scrollTrigger: { trigger: '#profile', start: 'top bottom', end: 'top 32%', scrub: .24 },
+      })
+      gsap.from('.about-copy > *', {
+        y: 36, opacity: 0, stagger: .075, duration: .65, ease: 'power2.out',
+        scrollTrigger: { trigger: '.about-copy', start: 'top 97%', end: 'top 28%', scrub: .2 },
+      })
+      gsap.to('.about-page', {
+        opacity: 0, y: -28, ease: 'power1.in',
+        scrollTrigger: { trigger: '#projects', start: 'top 45%', end: 'top top', scrub: .2 },
+      })
+      gsap.fromTo('.project-bridge .hero-dust', { '--drift': '6%' }, {
+        '--drift': '-6%', ease: 'none',
+        scrollTrigger: { trigger: '#projects', start: 'top bottom', end: 'top top', scrub: .3 },
+      })
+    })
+    return () => media.revert()
+  }, [])
+}
