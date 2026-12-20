@@ -59,9 +59,8 @@
   .reveal-word{animation:word-in .62s cubic-bezier(.33,1,.68,1) backwards}
 }
 
-/* The opaque intro covers these layers. Keep their layout for orbit measurements
-   and start decorative motion as soon as the intro begins to fade. */
-#root[inert] :is(.hero-atmosphere,.section-blend,.halo,.orbit,.site-header,.profile,.orbit-rail,#cards),
-#root[inert] #stage::before{visibility:hidden}
+/* Keep the portrait first, then rasterize static layers behind the intro. */
+#root[inert]:not([data-primed]) :is(.hero-atmosphere,.section-blend,.halo,.orbit,.site-header,.profile,.orbit-rail,#cards),
+#root[inert]:not([data-primed]) #stage::before{visibility:hidden}
 #root[inert] :is(.hero-atmosphere,.section-blend,.halo,.orbit),
 #root[inert] :is(.hero-atmosphere,.section-blend,.halo,.orbit) *{animation:none}

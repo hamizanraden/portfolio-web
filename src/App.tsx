@@ -144,24 +144,25 @@ export default function App() {
   useEffect(() => {
     const events = new AbortController()
     let disposed = false
-    // Warm the animation runtime separately from mounting the project scene.
     // Direct navigation bypasses both the idle wait and the proximity check.
     const nativeHero = CSS.supports('(view-timeline-name: --hero) and (animation-range: exit-crossing 0% exit-crossing 100%)')
+    const projects = document.getElementById('projects')!
+    // Keep React commits and ScrollTrigger measurements off the first swipe.
+    // A continuous fling must still mount the scene before it reaches the viewport.
     const nearby = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) load()
-    }, { rootMargin: '480px 0px' })
-    let idle: number | undefined
-    const timer = window.setTimeout(() => {
-      const warm = () => {
-        if (events.signal.aborted) return
-        if (!nativeHero) load()
-        else void import('./pageTransitions').catch(() => {}) // Retry on demand.
-      }
-      if (window.requestIdleCallback) idle = window.requestIdleCallback(warm, { timeout: 1200 })
-      else warm()
-    }, 750)
+    }, { rootMargin: '320px 0px' })
+    let settle: number | undefined
+    function settled() {
+      if (projects.getBoundingClientRect().top < window.innerHeight + 850) load()
+    }
+    function onScroll() {
+      window.clearTimeout(settle)
+      settle = window.setTimeout(settled, 140)
+    }
     function load() {
       if (events.signal.aborted) return
+      window.clearTimeout(settle)
       nearby.disconnect()
       events.abort()
       import('./Sections').then(bundle => {
@@ -173,14 +174,19 @@ export default function App() {
     function navigate() {
       if (location.hash && !['#top', '#profile'].includes(location.hash)) load()
     }
-    nearby.observe(document.getElementById('projects')!)
+    nearby.observe(projects)
+    if (nativeHero) {
+      window.addEventListener('scroll', onScroll, { passive: true, signal: events.signal })
+    } else {
+      // Older browsers need GSAP for the hero itself.
+      settle = window.setTimeout(load, 500)
+    }
     window.addEventListener('hashchange', navigate, { signal: events.signal })
     requestSections.current = load
     navigate()
     return () => {
       disposed = true
-      window.clearTimeout(timer)
-      if (idle !== undefined) window.cancelIdleCallback(idle)
+      window.clearTimeout(settle)
       events.abort()
       nearby.disconnect()
     }

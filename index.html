@@ -42,6 +42,14 @@
     root.inert = true
     document.body.append(intro)
     const timer = setTimeout(finish, 920)
+    const portrait = root.querySelector('[data-portrait="profile"] img')
+    if (portrait && matchMedia('(max-width: 960px)').matches) {
+      const prime = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (root.inert) root.setAttribute('data-primed', '')
+      }))
+      if (portrait.complete) prime()
+      else portrait.addEventListener('load', prime, { once: true })
+    }
     function skip(event) {
       if (event.key === 'Escape' || event.key === 'Enter') {
         event.preventDefault()
@@ -52,6 +60,7 @@
       clearTimeout(timer)
       window.removeEventListener('keydown', skip)
       root.inert = false
+      root.removeAttribute('data-primed')
       intro.classList.add('leaving')
       setTimeout(() => intro.remove(), 270)
     }

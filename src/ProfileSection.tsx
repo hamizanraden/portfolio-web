@@ -34,7 +34,7 @@ export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps
     // Preparing the audio device on the first swinging frame can stall scrolling.
     const idle = window.requestIdleCallback?.(() => {
       if (!document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) sound.prepare()
-    })
+    }, { timeout: 350 })
     // Fallback for browsers that suspend the first swing's AudioContext.
     window.addEventListener('pointerdown', sound.unlock, { passive: true })
     window.addEventListener('pointerup', sound.unlock, { passive: true })
