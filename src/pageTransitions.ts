@@ -22,13 +22,15 @@ export function usePageTransitions() {
     }, ({ conditions }) => {
       if (!conditions?.motion) return
       const compact = conditions.compact
-      const hero = gsap.timeline({
-        defaults: { ease: 'none', duration: 1 },
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .28 },
-      })
-      hero.to('.hero-atmosphere', { yPercent: 16, scale: 1.12 }, 0)
-        .to('.hero .profile', { y: compact ? 14 : 52, opacity: .15 }, 0)
-        .to('#stage', { y: compact ? 16 : 80, scale: compact ? 1 : 1.055, opacity: 0, duration: .55 }, .45)
+      if (!CSS.supports('(view-timeline-name: --hero) and (animation-range: exit-crossing 0% exit-crossing 100%)')) {
+        const hero = gsap.timeline({
+          defaults: { ease: 'none', duration: 1 },
+          scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .28 },
+        })
+        hero.to('.hero-atmosphere', { yPercent: 16, scale: 1.12 }, 0)
+          .to('.hero .profile', { y: compact ? 14 : 52, opacity: .15 }, 0)
+          .to('#stage', { y: compact ? 16 : 80, scale: compact ? 1 : 1.055, opacity: 0, duration: .55 }, .45)
+      }
 
       // Only one animation system should own the entry transforms.
       if (!CSS.supports('(animation-timeline: view()) and (animation-range: 0% 60svh)')) {

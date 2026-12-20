@@ -52,7 +52,7 @@ export default function Projects({ muted }: { muted: boolean }) {
   const current = projects[index]
   const section = useRef<HTMLElement>(null)
   // The sheets are absolutely positioned, so the runway stays measurable without them.
-  const loadArt = useInView(section, { once: true, margin: '1000px 0px' })
+  const loadArt = useInView(section, { once: true, margin: '280px 0px' })
   const { fan, ready } = useFolderIntro(section, loadArt, index, filter, !!reduce, sound)
   useEffect(() => {
     if (ready) void loadDialog().catch(() => {})

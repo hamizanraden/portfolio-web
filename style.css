@@ -345,3 +345,23 @@ main{isolation:isolate}
 
 /* Wait for the first orbit measurement before showing the cards. */
 #cards:not([data-positioned]){visibility:hidden}
+
+/* Match the GSAP exit distances without starting JS on the first swipe. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (view-timeline-name: --hero) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+    .hero { view-timeline-name: --hero; view-timeline-inset: 0; }
+    .hero-atmosphere, .hero .profile, .hero #stage {
+      animation: hero-drift auto linear both;
+      animation-timeline: --hero;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+    .hero .profile { animation-name: hero-copy-exit; }
+    .hero #stage { animation-name: hero-stage-exit; animation-range-start: exit-crossing 45%; }
+    @media (max-width:960px) {
+      .hero { --copy-y:14px; --stage-y:16px; --stage-scale:1; }
+    }
+  }
+}
+@keyframes hero-drift { to { transform:translateY(16%) scale(1.12) } }
+@keyframes hero-copy-exit { to { transform:translateY(var(--copy-y,52px)); opacity:.15 } }
+@keyframes hero-stage-exit { to { transform:translateY(var(--stage-y,80px)) scale(var(--stage-scale,1.055)); opacity:0 } }

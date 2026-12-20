@@ -28,9 +28,13 @@ export function createKeychainSound() {
   let muted = false
   let pending: { speed: number; time: number } | undefined
 
-  function unlock() {
+  function prepare() {
     if (muted || !window.AudioContext) return
     context ??= acquireAudio(onState)
+    if (context) sample ??= strike(context)
+  }
+  function unlock() {
+    prepare()
     if (context?.state === 'suspended') void context.resume().catch(() => {})
   }
   function onState() {
@@ -48,7 +52,7 @@ export function createKeychainSound() {
   }
   function play(speed: number) {
     if (muted || document.hidden || speed < .85) return
-    if (!context) unlock()
+    if (!context || (context.state === 'suspended' && !pending)) unlock()
     if (!context) return
     if (context.state !== 'running') {
       pending = { speed, time: performance.now() }
@@ -59,8 +63,7 @@ export function createKeychainSound() {
     if (now < nextHit) return
     const strength = Math.min(1, speed / 5)
     nextHit = now + .21 - strength * .1
-    // Synthesize once on the first audible hit, then vary the pitch at playback.
-    sample ??= strike(context)
+    if (!sample) return
     const start = Math.floor(Math.random() * pitches.length)
     const count = strength > .65 ? 3 : strength > .3 ? 2 : 1
     for (let i = 0; i < count; i++) {
@@ -79,5 +82,5 @@ export function createKeychainSound() {
     if (muted) close()
     else unlock()
   }
-  return { unlock, play, setMuted, close }
+  return { prepare, unlock, play, setMuted, close }
 }

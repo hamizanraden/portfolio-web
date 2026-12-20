@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import type { Language, Mode } from './data'
-import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { translations, CopyContext, useCopy } from './data'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
@@ -140,33 +140,47 @@ export default function App() {
   const [sections, setSections] = useState<typeof import('./Sections')>()
   const [loadFailed, setLoadFailed] = useState(false)
   const pendingFolder = useRef(false)
+  const requestSections = useRef<() => void>(() => {})
   useEffect(() => {
     const events = new AbortController()
     let disposed = false
-    // Start at the first navigation gesture, or if a tall viewport already
-    // shows the beginning of Profile. Keep the hero free of idle GSAP work.
+    // Warm the animation runtime separately from mounting the project scene.
+    // Direct navigation bypasses both the idle wait and the proximity check.
+    const nativeHero = CSS.supports('(view-timeline-name: --hero) and (animation-range: exit-crossing 0% exit-crossing 100%)')
     const nearby = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) load()
-    }, { rootMargin: '0px 0px -96px 0px' })
+    }, { rootMargin: '480px 0px' })
+    let idle: number | undefined
+    const timer = window.setTimeout(() => {
+      const warm = () => {
+        if (events.signal.aborted) return
+        if (!nativeHero) load()
+        else void import('./pageTransitions').catch(() => {}) // Retry on demand.
+      }
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(warm, { timeout: 1200 })
+      else warm()
+    }, 750)
     function load() {
       if (events.signal.aborted) return
       nearby.disconnect()
       events.abort()
       import('./Sections').then(bundle => {
-        if (!disposed) setSections(bundle)
+        if (!disposed) startTransition(() => setSections(bundle))
       }).catch(() => {
         if (!disposed) setLoadFailed(true)
       })
     }
-    if ((location.hash && location.hash !== '#top') || window.scrollY > 0) load()
-    else {
-      nearby.observe(document.getElementById('profile')!)
-      for (const event of ['wheel', 'scroll', 'pointerdown', 'touchstart', 'keydown', 'hashchange', 'click', 'focusin']) {
-        window.addEventListener(event, load, { passive: true, signal: events.signal })
-      }
+    function navigate() {
+      if (location.hash && !['#top', '#profile'].includes(location.hash)) load()
     }
+    nearby.observe(document.getElementById('projects')!)
+    window.addEventListener('hashchange', navigate, { signal: events.signal })
+    requestSections.current = load
+    navigate()
     return () => {
       disposed = true
+      window.clearTimeout(timer)
+      if (idle !== undefined) window.cancelIdleCallback(idle)
       events.abort()
       nearby.disconnect()
     }
@@ -193,6 +207,7 @@ export default function App() {
       return
     }
     trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    requestSections.current()
     setDialog(true)
   }
 
@@ -205,6 +220,7 @@ export default function App() {
     event.preventDefault()
     if (!sections) {
       pendingFolder.current = true
+      requestSections.current()
       return
     }
     startFolderScroll(sections)
