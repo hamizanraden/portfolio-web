@@ -2,7 +2,6 @@ import { FileCode2, Gamepad2, Move, Volume2, VolumeX } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { useCopy } from './data'
 import Keychain from './Keychain'
-import { warmAudio } from './audio'
 import { createKeychainSound } from './keychainSound'
 import './profile.css'
 
@@ -59,13 +58,12 @@ export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps
     // Leave the portrait's decode and first paint free of audio-device setup.
     // Interaction handlers below can still unlock sound immediately.
     const portrait = document.querySelector<HTMLImageElement>('[data-portrait="profile"] img')
-    let cancelWarmup: (() => void) | undefined
     let frame = 0, idle: number | undefined
     function schedule() {
       frame = requestAnimationFrame(() => {
         idle = window.requestIdleCallback?.(() => {
           if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            cancelWarmup = warmAudio(sound.prepare)
+            sound.warm()
           }
         })
       })
@@ -73,15 +71,18 @@ export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps
     if (!portrait || portrait.complete) schedule()
     else portrait.addEventListener('load', schedule, { once: true })
     // Fallback for browsers that suspend the first swing's AudioContext.
-    window.addEventListener('pointerdown', sound.unlock, { passive: true })
+    function onPress(event: PointerEvent) {
+      if (event.pointerType === 'touch') sound.warm()
+      else sound.unlock()
+    }
+    window.addEventListener('pointerdown', onPress, { passive: true })
     window.addEventListener('pointerup', sound.unlock, { passive: true })
     window.addEventListener('keydown', sound.unlock)
     return () => {
       portrait?.removeEventListener('load', schedule)
-      cancelWarmup?.()
       cancelAnimationFrame(frame)
       if (idle !== undefined) window.cancelIdleCallback(idle)
-      window.removeEventListener('pointerdown', sound.unlock)
+      window.removeEventListener('pointerdown', onPress)
       window.removeEventListener('pointerup', sound.unlock)
       window.removeEventListener('keydown', sound.unlock)
       sound.close()

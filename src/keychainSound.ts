@@ -1,4 +1,4 @@
-import { acquireAudio, releaseAudio } from './audio'
+import { acquireAudio, releaseAudio, warmAudio } from './audio'
 
 // Short, inharmonic resonances with a noisy attack, like metal on metal.
 const pitches = [.76, .92, 1.08, 1.26]
@@ -42,6 +42,18 @@ export function createKeychainSound() {
   let muted = false
   let pending: { speed: number; time: number } | undefined
 
+  // A swipe can arrive while the output device is still connecting. Keep
+  // only the latest impact instead of opening another device on that frame.
+  let cancelWarmup: (() => void) | undefined
+  function warm() {
+    if (muted || context || cancelWarmup) return
+    cancelWarmup = warmAudio(() => {
+      cancelWarmup = undefined
+      prepare()
+      if (pending && context?.state === 'suspended') unlock()
+      onState()
+    })
+  }
   function prepare() {
     if (muted || !window.AudioContext) return
     context ??= acquireAudio(onState)
@@ -58,6 +70,8 @@ export function createKeychainSound() {
     if (performance.now() - hit.time < 250) play(hit.speed)
   }
   function close() {
+    cancelWarmup?.()
+    cancelWarmup = undefined
     pending = undefined
     releaseAudio(onState)
     context = undefined
@@ -66,8 +80,12 @@ export function createKeychainSound() {
   }
   function play(speed: number) {
     if (muted || document.hidden || speed < .85) return
-    if (!context || (context.state === 'suspended' && !pending)) unlock()
-    if (!context) return
+    if (!context) {
+      pending = { speed, time: performance.now() }
+      warm()
+      return
+    }
+    if (context.state === 'suspended' && !pending) unlock()
     if (context.state !== 'running') {
       pending = { speed, time: performance.now() }
       return
@@ -96,5 +114,5 @@ export function createKeychainSound() {
     if (muted) close()
     else unlock()
   }
-  return { prepare, unlock, play, setMuted, close }
+  return { warm, unlock, play, setMuted, close }
 }
