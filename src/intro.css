@@ -60,7 +60,7 @@
 }
 
 /* Keep the portrait first, then rasterize static layers behind the intro. */
-#root[inert]:not([data-primed]) :is(.hero-atmosphere,.section-blend,.halo,.orbit,.site-header,.profile,.orbit-rail,#cards),
+#root[inert]:not([data-primed]) :is(.about-page,.hero-atmosphere,.section-blend,.halo,.orbit,.site-header,.profile,.orbit-rail,#cards),
 #root[inert]:not([data-primed]) #stage::before{visibility:hidden}
 #root[inert] :is(.hero-atmosphere,.section-blend,.halo,.orbit),
 #root[inert] :is(.hero-atmosphere,.section-blend,.halo,.orbit) *{animation:none}

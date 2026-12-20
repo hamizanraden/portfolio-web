@@ -27,7 +27,12 @@ try {
   if (!sheet) throw new Error('Missing hero stylesheet')
   const css = (await readFile('dist/' + sheet[1], 'utf8'))
     .replace(/url\((["']?)\.\//g, 'url($1./assets/')
-  const page = html.replace(sheet[0], () => '<style>' + css + '</style>')
+  // The server-rendered portrait can paint without hydration. Keep module
+  // discovery parallel but give the image priority on narrow connections.
+  const page = html
+    .replaceAll('<link rel="modulepreload"', '<link rel="modulepreload" fetchpriority="low"')
+    .replace('<script type="module"', '<script type="module" fetchpriority="low"')
+    .replace(sheet[0], () => '<style>' + css + '</style>')
   await writeFile('dist/index.html', page.replace(root, () => '<div id="root">' + markup + '</div>'))
 } finally {
   await vite.close()

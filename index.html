@@ -8,7 +8,7 @@
 <link rel="preload" as="image" type="image/avif" fetchpriority="high"
   imagesrcset="./portraits/about-400.avif 400w, ./portraits/about-640.avif 640w, ./portraits/about-847.avif 847w"
   imagesizes="(max-width: 960px) min(73vw, 398px), min(37vw, 512px)">
-<link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" fetchpriority="low" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2" crossorigin>
 <script type="module" src="/src/main.tsx"></script>
 </head>
 <body id="top" class="dark">
@@ -47,7 +47,9 @@
       const prime = () => requestAnimationFrame(() => requestAnimationFrame(() => {
         if (root.inert) root.setAttribute('data-primed', '')
       }))
-      if (portrait.complete) prime()
+      // Start decoding the requested responsive source before the next paint.
+      if (portrait.decode) portrait.decode().then(prime, prime)
+      else if (portrait.complete) prime()
       else portrait.addEventListener('load', prime, { once: true })
     }
     function skip(event) {

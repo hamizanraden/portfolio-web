@@ -10,14 +10,28 @@ function strike(context: AudioContext) {
     [810, .24, .009], [1960, .34, .029], [3010, .23, .042],
     [4590, .16, .024], [6480, .13, .017], [8810, .08, .012],
   ]
+  // Advance each damped sine using its two previous samples. This keeps
+  // trigonometry and exponentials out of the per-sample loop.
+  const noiseDecay = Math.exp(-1 / (rate * .003))
+  let noise = .85
   for (let i = 0; i < samples.length; i++) {
-    const t = i / rate
-    let value = (Math.random() - .5) * .85 * Math.exp(-t / .003)
-    for (const [hz, amplitude, decay] of modes) {
-      value += amplitude * Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / decay)
-    }
-    samples[i] = value * Math.min(1, t / .0005)
+    samples[i] = (Math.random() - .5) * noise
+    noise *= noiseDecay
   }
+  for (const [hz, amplitude, decay] of modes) {
+    const angle = 2 * Math.PI * hz / rate
+    const damping = Math.exp(-1 / (rate * decay))
+    const a = 2 * damping * Math.cos(angle), b = damping * damping
+    let previous = 0, current = amplitude * damping * Math.sin(angle)
+    for (let i = 1; i < samples.length; i++) {
+      samples[i] += current
+      const next = a * current - b * previous
+      previous = current
+      current = next
+    }
+  }
+  const attack = rate * .0005
+  for (let i = 0; i < attack; i++) samples[i] *= i / attack
   return buffer
 }
 
