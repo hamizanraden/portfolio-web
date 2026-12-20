@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from './useReducedMotion'
 import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import type { Language, Mode } from './data'
@@ -27,6 +27,23 @@ function Header({ language, onLanguage, onProjects, ready }: {
   const toggle = useRef<HTMLButtonElement>(null)
   const header = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
+  const previous = useRef(active)
+  useLayoutEffect(() => {
+    const from = previous.current
+    previous.current = active
+    if (from === active || reduce || (!open && matchMedia('(max-width: 960px)').matches)) return
+    const links = header.current?.querySelectorAll<HTMLElement>('#main-links a')
+    const indicator = links?.[active]?.querySelector<HTMLElement>('.nav-indicator')
+    if (!links?.[from] || !indicator) return
+    const old = links[from].getBoundingClientRect()
+    const next = indicator.getBoundingClientRect()
+    if (!next.width) return
+    const animation = indicator.animate([
+      { transformOrigin: 'left center', transform: `translate(${old.x-next.x}px,${old.y-next.y}px) scaleX(${old.width/next.width})` },
+      { transformOrigin: 'left center', transform: 'none' },
+    ], { duration: 360, easing: 'cubic-bezier(.2,.78,.26,1.02)' })
+    return () => animation.cancel()
+  }, [active, open, reduce])
   const links = [
     ['top', copy.home], ['profile', copy.rail.profile], ['projects', copy.rail.projects],
     ['partners', copy.rail.partners], ['contact', copy.contact],
@@ -90,8 +107,7 @@ function Header({ language, onLanguage, onProjects, ready }: {
                   setOpen(false)
                   if (id === 'projects') onProjects(event)
                 }}>
-                {active === index && <motion.span className="nav-indicator" layoutId="nav-indicator"
-                  transition={reduce ? {duration:0} : {type:'spring', stiffness:420, damping:37}} />}
+                {active === index && <span className="nav-indicator" />}
                 {label}
               </a>
             ))}
@@ -343,13 +359,10 @@ export default function App() {
               <BlurText text="RADEN HAMIZAN RIZKY KUSUMA" />
               <div className="mode-text">
                 {modes.map(item => (
-                  <motion.div key={item.icon} aria-hidden={item !== mode}
-                    initial={false}
-                    animate={{ opacity: item === mode ? 1 : 0, y: item === mode ? 0 : 8 }}
-                    transition={{ duration: reduce ? 0 : item === mode ? 0.4 : 0.14 }}>
+                  <div key={item.icon} aria-hidden={item !== mode}>
                     <h2>{item.heading}</h2>
                     <p>{item.description}</p>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>

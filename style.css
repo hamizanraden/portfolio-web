@@ -129,7 +129,20 @@ i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none
 /* Share one grid cell so the tallest translation sets a stable button position. */
 .mode-text{display:grid}
 .mode-text>div{grid-area:1/1}
-.mode-text [aria-hidden=true]{pointer-events:none;user-select:none}
+.mode-text [aria-hidden=true]{pointer-events:none;user-select:none;opacity:0;transform:translateY(8px)}
+@media(prefers-reduced-motion:no-preference){
+  .mode-text>div{transition:opacity .4s,transform .4s}
+  .mode-text [aria-hidden=true]{transition-duration:.14s}
+  #cards[data-phase="exit"] button{animation:card-out .16s ease-in both}
+  #cards[data-phase="enter"] button{animation:card-in .32s ease-out backwards}
+  #cards[data-phase="enter"] button:nth-child(2){animation-delay:45ms}
+  #cards[data-phase="enter"] button:nth-child(3){animation-delay:90ms}
+  #cards[data-phase="enter"] button:nth-child(4){animation-delay:135ms}
+  #cards[data-phase="enter"] button:nth-child(5){animation-delay:180ms}
+  #cards[data-phase="enter"] button:nth-child(6){animation-delay:225ms}
+}
+@keyframes card-out{to{opacity:0;transform:translateY(-5px) scale(.8)}}
+@keyframes card-in{from{opacity:0;transform:translateY(8px) scale(.78)}}
 .mode{display:flex;align-items:center;gap:10px;color:var(--ink)}
 .mode:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #99425214}
 h1,h2,h3,.logo{font-family:Space,Arial,sans-serif}

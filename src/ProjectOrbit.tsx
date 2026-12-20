@@ -1,20 +1,15 @@
 import { frameBudget } from './frameBudget'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useReducedMotion } from './useReducedMotion'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import portrait from '../assets/profile.webp'
 import skillsPortrait from '../assets/skills.webp'
 import Icon from './Icon'
 import { useCopy, type Mode } from './data'
-import { siJavascript, siPhp, siLaravel, siPython, siCplusplus, siTailwindcss } from 'simple-icons'
-
+type ToolPaths = typeof import('./toolPaths').paths
 const skills = [
-  { name: 'JS', logo: siJavascript },
-  { name: 'PHP', logo: siPhp },
-  { name: 'Laravel + Blade', logo: siLaravel },
-  { name: 'Python', logo: siPython },
-  { name: 'C++', logo: siCplusplus },
-  { name: 'Tailwind', logo: siTailwindcss },
-]
+  ['JS', 'JavaScript'], ['PHP', 'PHP'], ['Laravel + Blade', 'Laravel'],
+  ['Python', 'Python'], ['C++', 'C++'], ['Tailwind', 'Tailwind CSS'],
+] as const
 
 const paths = {
   profile: { tilt: 16, direction: -1 },
@@ -61,7 +56,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
       const y = radiusY * depth
       const left = cos * x - sin * y
       const top = sin * x + cos * y + lift[index] * Math.sin(floatPhase + index * 1.2)
-      // Keep orbit placement independent of Motion's entrance and exit transforms.
+      // Keep orbit placement independent of the entrance and exit transforms.
       card.style.translate = `calc(-50% + ${left.toFixed(2)}px) calc(-50% + ${top.toFixed(2)}px)`
       card.style.scale = (0.94 + depth * 0.13).toFixed(4)
       const layer = depth >= 0 ? '2' : '0'
@@ -72,7 +67,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   }
   
   // Touch devices can run a steady orbit on the browser's animation clock.
-  // Leave transform/opacity to Motion for character entrances and exits.
+  // Leave transform/opacity free for character entrances and exits.
   const touchOrbit = matchMedia('(hover: none) and (pointer: coarse)')
   const native = CSS.supports('translate: 1px 1px') && CSS.supports('animation-timing-function: steps(2, jump-none)') && 'animate' in Element.prototype
   let flights: Animation[] = []
@@ -214,43 +209,34 @@ type OrbitProps = {
   onDetails: () => void
 }
 
-const cardMotion: Variants = {
-  hidden: { opacity: 0, scale: 0.78, y: 8 },
-  visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.32, ease: 'easeOut' } },
-  exit: { opacity: 0, scale: 0.8, y: -5, transition: { duration: 0.16, ease: 'easeIn' } },
-}
-
 type CardProps = OrbitProps & {
   guide: RefObject<HTMLDivElement | null>
   orbit: RefObject<OrbitState>
+  logos?: ToolPaths
+  phase: 'initial' | 'enter' | 'exit'
 }
 
-function OrbitCards({ mode, onDetails, guide, orbit }: CardProps) {
-  const present = useIsPresent()
-  const reduce = useReducedMotion()
+function OrbitCards({ mode, onDetails, guide, orbit, phase, logos }: CardProps) {
   const cards = useRef<HTMLDivElement>(null)
   const path = paths[mode.icon]
   useLayoutEffect(() => startOrbit(guide.current!, cards.current!, orbit.current, path), [guide, orbit, path])
-  const variants = reduce ? undefined : cardMotion
 
   return (
-    <motion.div id="cards" ref={cards} inert={!present}
-      initial="hidden" animate="visible" exit="exit"
-      variants={{ visible: { transition: { staggerChildren: reduce ? 0 : 0.045 } } }}>
-      {mode.icon === 'code' ? skills.map(({ name, logo }) => (
-        <motion.button variants={variants} className="skill-card" key={name} onClick={onDetails}>
+    <div id="cards" ref={cards} inert={phase === 'exit'} data-phase={phase}>
+      {mode.icon === 'code' ? skills.map(([name, logo]) => (
+        <button className="skill-card" key={name} onClick={onDetails}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={logo.path} />
+            {logos && <path d={logos[logo]} />}
           </svg>
           <span>{name}</span>
-        </motion.button>
+        </button>
       )) : mode.orbit?.map(item => (
-        <motion.button variants={variants} key={item.icon} onClick={onDetails}>
+        <button key={item.icon} onClick={onDetails}>
           <i><Icon name={item.icon} /></i>
           <span>{item.name}<small>{item.type}</small></span>
-        </motion.button>
+        </button>
       ))}
-    </motion.div>
+    </div>
   )
 }
 
@@ -291,8 +277,29 @@ function Portrait({ kind, active, onReady }: {
 
 export default function ProjectOrbit(props: OrbitProps & {warmSkills: boolean}) {
   const { mode } = props
+  const reduced = useReducedMotion()
+  const [cardIcon, setCardIcon] = useState<Mode['icon'] | null>(null)
+  const outgoing = cardIcon ?? 'profile'
+  const exiting = !reduced && outgoing !== mode.icon
+  const { modes } = useCopy()
+  const displayed = exiting ? modes.find(item => item.icon === outgoing) ?? mode : mode
+  useLayoutEffect(() => {
+    if (outgoing === mode.icon) return
+    if (reduced) {
+      setCardIcon(mode.icon)
+      return
+    }
+    const timer = window.setTimeout(() => setCardIcon(mode.icon), 160)
+    return () => window.clearTimeout(timer)
+  }, [mode.icon, outgoing, reduced])
   // On slow connections, leave About visible until the next photo is ready.
   const [skillsReady, setSkillsReady] = useState(false)
+  const [logos, setLogos] = useState<ToolPaths>()
+  useEffect(() => {
+    if (!logos && (props.warmSkills || mode.icon === 'code')) {
+      import('./toolPaths').then(module => setLogos(module.paths)).catch(() => {})
+    }
+  }, [logos, props.warmSkills, mode.icon])
   const showSkills = mode.icon === 'code' && skillsReady
   const guide = useRef<HTMLDivElement>(null)
   const orbit = useRef({ angle: Math.PI / 4, tilt: paths.profile.tilt, speed: paths.profile.direction })
@@ -308,9 +315,8 @@ export default function ProjectOrbit(props: OrbitProps & {warmSkills: boolean}) 
         {(props.warmSkills || mode.icon === 'code' || skillsReady) &&
           <Portrait kind="code" active={showSkills} onReady={() => setSkillsReady(true)}/>}
         <div className="orbit orbit-front" aria-hidden="true"><OrbitLine /></div>
-        <AnimatePresence mode="wait" initial={false}>
-          <OrbitCards key={mode.icon} {...props} guide={guide} orbit={orbit} />
-        </AnimatePresence>
+        <OrbitCards key={displayed.icon} {...props} mode={displayed} logos={logos} guide={guide} orbit={orbit}
+          phase={exiting ? 'exit' : cardIcon ? 'enter' : 'initial'} />
       </div>
     </section>
   )

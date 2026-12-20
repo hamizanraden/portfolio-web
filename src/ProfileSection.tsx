@@ -1,10 +1,5 @@
 import { FileCode2, Gamepad2, Move, Volume2, VolumeX } from 'lucide-react'
-import {
-  siAlpinedotjs, siCplusplus, siFigma, siGodotengine, siGsap, siJavascript,
-  siLaravel, siLeaflet, siMysql, siPhp, siPlotly, siPython, siReact,
-  siStreamlit, siTailwindcss, siTypescript, siVite,
-} from 'simple-icons'
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useCopy } from './data'
 import Keychain from './Keychain'
 import { warmAudio } from './audio'
@@ -12,13 +7,42 @@ import { createKeychainSound } from './keychainSound'
 import './profile.css'
 
 const tools = [
-  ['JavaScript', siJavascript], ['TypeScript', siTypescript], ['PHP', siPhp],
-  ['Python', siPython], ['C++', siCplusplus], ['React', siReact],
-  ['Laravel', siLaravel], ['Blade', FileCode2], ['Alpine.js', siAlpinedotjs],
-  ['Tailwind CSS', siTailwindcss], ['MySQL', siMysql], ['Vite', siVite],
-  ['GSAP', siGsap], ['Leaflet', siLeaflet], ['Streamlit', siStreamlit],
-  ['Plotly', siPlotly], ['Phaser', Gamepad2], ['Godot', siGodotengine], ['Figma', siFigma],
+  ['JavaScript', null], ['TypeScript', null], ['PHP', null],
+  ['Python', null], ['C++', null], ['React', null],
+  ['Laravel', null], ['Blade', FileCode2], ['Alpine.js', null],
+  ['Tailwind CSS', null], ['MySQL', null], ['Vite', null],
+  ['GSAP', null], ['Leaflet', null], ['Streamlit', null],
+  ['Plotly', null], ['Phaser', Gamepad2], ['Godot', null], ['Figma', null],
 ] as const
+
+// Keep the labels and icon slots in the initial HTML. Fetch the SVG paths
+// separately so repeat visits can reuse them across portfolio updates.
+const ToolList = memo(function ToolList() {
+  const list = useRef<HTMLUListElement>(null)
+  const [paths, setPaths] = useState<typeof import('./toolPaths').paths>()
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      import('./toolPaths').then(module => setPaths(module.paths)).catch(() => {
+        // Labels remain readable if the icon chunk is unavailable.
+      })
+    }, { rootMargin: '650px 0px' })
+    observer.observe(list.current!)
+    return () => observer.disconnect()
+  }, [])
+  return <ul ref={list}>
+    {tools.map(([name, Icon]) => (
+      <li key={name}>
+        {Icon ? <Icon aria-hidden="true"/> :
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {paths && <path d={paths[name]}/>}
+          </svg>}
+        {name}
+      </li>
+    ))}
+  </ul>
+})
 
 type ProfileProps = {
   muted: boolean
@@ -82,16 +106,7 @@ export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps
         <p>{about.intro}</p>
         <p>{about.story}</p>
         <h3>{about.tools}</h3>
-        <ul>
-          {tools.map(([name, Icon]) => (
-            <li key={name}>
-              {'path' in Icon
-                ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={Icon.path}/></svg>
-                : <Icon aria-hidden="true"/>}
-              {name}
-            </li>
-          ))}
-        </ul>
+        <ToolList />
       </section>
     </section>
   )

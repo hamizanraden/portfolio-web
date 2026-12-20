@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { useReducedMotion } from './useReducedMotion'
 import { animateChain, charms } from './keychainMotion'
 import { useCopy } from './data'
 import portrait from '../assets/keychain.webp'
