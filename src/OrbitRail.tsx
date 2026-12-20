@@ -12,6 +12,7 @@ export default function OrbitRail({ links, active, onChange }: { links: string[]
     const projects = document.getElementById('projects')!
     const partners = document.getElementById('partners')!
     const end = document.getElementById('contact')!
+    let previous = -1
     let stops: number[] = []
 
     function update() {
@@ -22,7 +23,11 @@ export default function OrbitRail({ links, active, onChange }: { links: string[]
       }, 0)
       track.style.setProperty('--progress', String(position / stops.length))
       // Keep Projects active through its long pinned animation.
-      onChange(y >= stops[3] - window.innerHeight * .45 ? 4 : y >= stops[2] - window.innerHeight * .45 ? 3 : Math.min(2, Math.round(position)))
+      const current = y >= stops[3] - window.innerHeight * .45 ? 4 : y >= stops[2] - window.innerHeight * .45 ? 3 : Math.min(2, Math.round(position))
+      if (current !== previous) {
+        previous = current
+        onChange(current)
+      }
     }
 
     function measure() {

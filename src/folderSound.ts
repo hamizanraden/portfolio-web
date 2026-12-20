@@ -1,8 +1,10 @@
+import { acquireAudio, releaseAudio } from './audio'
 import { useEffect, useRef, useState } from 'react'
 
 type FolderAction = 'turn' | 'open' | 'close' | 'hoverCard' | 'slide' | 'land'
 
 export function useFolderSound(muted: boolean) {
+  const stateListener = useRef<(() => void) | null>(null)
   const audio = useRef<AudioContext | null>(null)
   const noise = useRef(new Map<number, AudioBuffer>())
   const folderMix = useRef<GainNode | null>(null)
@@ -14,15 +16,18 @@ export function useFolderSound(muted: boolean) {
   function prepare() {
     if (muted || !window.AudioContext) return
     if (!audio.current) {
-      const ctx = audio.current = new AudioContext()
       const update = () => {
+        const ctx = audio.current
+        if (!ctx) return
         setBlocked(ctx.state !== 'running')
         if (ctx.state !== 'running' || pending.current === null) return
         const elapsed = performance.now() - pending.current
         pending.current = null
         if (elapsed < 230 && !document.hidden) play(ctx, 'land')
       }
-      ctx.onstatechange = update
+      audio.current = acquireAudio(update) ?? null
+      if (!audio.current) return
+      stateListener.current = update
       update()
     }
     return audio.current
@@ -50,8 +55,8 @@ export function useFolderSound(muted: boolean) {
     return () => {
       observer.disconnect()
       for (const event of [...events, ...scrollEvents]) window.removeEventListener(event, unlock, true)
-      if (audio.current) audio.current.onstatechange = null
-      void audio.current?.close()
+      if (stateListener.current) releaseAudio(stateListener.current)
+      stateListener.current = null
       audio.current = null
       folderMix.current = null
       noise.current.clear()
@@ -71,8 +76,8 @@ export function useFolderSound(muted: boolean) {
     if (!ctx) return
     if (ctx.state !== 'running') {
       if (action === 'land') pending.current = performance.now()
-      void ctx.resume().catch(() => {})
       if (action === 'land' || action === 'hoverCard' || action === 'slide') return
+      void ctx.resume().catch(() => {})
     }
     play(ctx, action)
   }

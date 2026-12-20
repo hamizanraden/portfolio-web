@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { useCopy } from './data'
-import ProjectDialog from './ProjectDialog'
+import ProjectPreview from './ProjectArt'
 import type { CSSProperties } from 'react'
-import ProjectArt from './ProjectArt'
 import { useFolderSound } from './folderSound'
 import { useFolderIntro } from './useFolderIntro'
 import { gsap } from './pageTransitions'
 import './projects.css'
 
+const loadDialog = () => import('./ProjectDialog')
+const ProjectDialog = lazy(loadDialog)
+const ProjectArt = memo(ProjectPreview)
 const number = (n: number) => String(n).padStart(2, '0')
 const mobileFolder = '(max-width: 759px), (pointer: coarse)'
 const cardTiming = { stagger: .026, release: .72, return: .62 }
@@ -24,6 +26,7 @@ export default function Projects({ muted }: { muted: boolean }) {
   const [phase, setPhase] = useState<'idle' | 'lower' | 'raise'>('idle')
   const [pageSize, setPageSize] = useState(() => matchMedia(mobileFolder).matches ? 6 : 10)
   const [turn, setTurn] = useState<{ target: number, stage: 'collect' | 'release' } | null>(null)
+  const restoreFanFocus = useRef(false)
   const switching = phase !== 'idle' || turn !== null
   const categories = ['All', ...new Set(catalog.map(project => project.category))]
   const projects = catalog.filter(project => filter === 'All' || project.category === filter)
@@ -47,10 +50,21 @@ export default function Projects({ muted }: { muted: boolean }) {
   const pageCount = Math.min(pageSize, count - pageStart)
   const paginate = expanded && pages > 1
   const current = projects[index]
-  const { section, fan, ready } = useFolderIntro(index, filter, !!reduce, sound)
-  // Keep the card boxes measurable for ScrollTrigger, but load previews just before entry.
-  const loadArt = useInView(section, { once: true, margin: '0px 0px 520px 0px' })
+  const section = useRef<HTMLElement>(null)
+  // The sheets are absolutely positioned, so the runway stays measurable without them.
+  const loadArt = useInView(section, { once: true, margin: '1000px 0px' })
+  const { fan, ready } = useFolderIntro(section, loadArt, index, filter, !!reduce, sound)
+  useEffect(() => {
+    if (ready) void loadDialog().catch(() => {})
+  }, [ready])
   const folderVisible = useInView(fan)
+  useEffect(() => {
+    if (turn || !restoreFanFocus.current) return
+    restoreFanFocus.current = false
+    if (expanded && ready && document.activeElement === document.body) {
+      fan.current?.querySelector<HTMLButtonElement>('.work-cover')?.focus({ preventScroll: true })
+    }
+  }, [turn, expanded, ready, fan])
   useEffect(() => {
     const media = matchMedia(mobileFolder)
     function resize() {
@@ -215,7 +229,7 @@ export default function Projects({ muted }: { muted: boolean }) {
   }
 
   const tags = <ul className="work-tags">{current.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
-  return <section ref={section} className="project-scene" id="projects" tabIndex={-1} aria-labelledby="projects-title"
+  return <section ref={section} className="project-scene" data-orbit={!loadArt && !reduce ? "" : undefined} id="projects" tabIndex={-1} aria-labelledby="projects-title"
     onKeyDown={e => {
       if (expanded && !open && e.key === 'Escape') {
         toggleFolder()
@@ -224,6 +238,8 @@ export default function Projects({ muted }: { muted: boolean }) {
       }
       if (!ready || open || !['ArrowLeft','ArrowRight'].includes(e.key)) return
       e.preventDefault()
+      // Making the fan inert during a page turn drops keyboard focus.
+      restoreFanFocus.current = paginate && !reduce && !!fan.current?.contains(document.activeElement)
       step(e.key === 'ArrowLeft' ? -1 : 1)
     }}>
     <span id="project-folder" aria-hidden="true" />
@@ -294,15 +310,15 @@ export default function Projects({ muted }: { muted: boolean }) {
           <small>{folder.scroll} ↓</small>
         </div>
         <div className="work-back"/>
-        {!reduce && Array.from({length: Math.min(10, catalog.length * 2)}, (_, i) => {
+        {loadArt && !reduce && Array.from({length: Math.min(10, catalog.length * 2)}, (_, i) => {
           const n = (index + i) % count
           const project = projects[n]
           return <div key={i} className="work-sheet ribbon-copy" aria-hidden="true">
             <span><b>{project.name}</b><small>{number(n+1)}</small></span>
-            {loadArt && <ProjectArt preview={project.preview} thumbnail/>}
+            <ProjectArt preview={project.preview} thumbnail/>
           </div>
         })}
-        {projects.map((project,i)=>{
+        {loadArt && projects.map((project,i)=>{
           const position = (i-index+count)%count
           const side = position===0 ? 0 : position===1 ? 1 : position===count-1 ? -1 : 0
           const slot = i - pageStart
@@ -358,7 +374,7 @@ export default function Projects({ muted }: { muted: boolean }) {
             }}
             onClick={e=>view(e.currentTarget,i)}>
             <span><b>{project.name}</b><small>{number(i+1)}</small></span>
-            {loadArt && <ProjectArt preview={project.preview} thumbnail/>}
+            <ProjectArt preview={project.preview} thumbnail/>
           </motion.button>
         })}
         <button className="work-cover" aria-label={expanded ? folder.collapse : folder.expand}
@@ -373,9 +389,9 @@ export default function Projects({ muted }: { muted: boolean }) {
     </div>
     </div>
 
-    {detail !== null && <ProjectDialog floating={expanded} index={catalog.indexOf(projects[detail])} card={cards.current[detail]!}
+    {detail !== null && <Suspense fallback={null}><ProjectDialog floating={expanded} index={catalog.indexOf(projects[detail])} card={cards.current[detail]!}
       onDismiss={() => sound('close')} onFinish={() => setDetail(null)}
-      returnFocus={() => trigger.current?.focus({preventScroll:true})}/>}
+      returnFocus={() => trigger.current?.focus({preventScroll:true})}/></Suspense>}
   </section>
 }
 

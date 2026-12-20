@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import type { Language, Mode } from './data'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { translations, CopyContext, useCopy } from './data'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
@@ -58,9 +58,13 @@ function Header({ language, onLanguage, onProjects, ready }: {
   const [dark, setDark] = useState(true)
   const [time, setTime] = useState('--:--')
   useEffect(() => {
-    setTime(jakartaTime())
-    const id = setInterval(() => setTime(jakartaTime()), 10000)
-    return () => clearInterval(id)
+    let timer: number
+    function tick() {
+      setTime(jakartaTime())
+      timer = window.setTimeout(tick, 60000 - Date.now() % 60000)
+    }
+    tick()
+    return () => clearTimeout(timer)
   }, [])
   useEffect(() => {
     document.body.classList.toggle('dark', dark)
@@ -134,12 +138,16 @@ export default function App() {
   const [loadFailed, setLoadFailed] = useState(false)
   const pendingFolder = useRef(false)
   useEffect(() => {
-    // Let the hero paint first. Deep links and navigation take priority.
     const events = new AbortController()
     let disposed = false
-    const timer = window.setTimeout(load, 1100)
+    // Start at the first navigation gesture, or if a tall viewport already
+    // shows the beginning of Profile. Keep the hero free of idle GSAP work.
+    const nearby = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) load()
+    }, { rootMargin: '0px 0px -96px 0px' })
     function load() {
-      window.clearTimeout(timer)
+      if (events.signal.aborted) return
+      nearby.disconnect()
       events.abort()
       import('./Sections').then(bundle => {
         if (!disposed) setSections(bundle)
@@ -148,13 +156,16 @@ export default function App() {
       })
     }
     if ((location.hash && location.hash !== '#top') || window.scrollY > 0) load()
-    else for (const event of ['wheel', 'scroll', 'pointerdown', 'keydown', 'hashchange']) {
-      window.addEventListener(event, load, { passive: true, signal: events.signal })
+    else {
+      nearby.observe(document.getElementById('profile')!)
+      for (const event of ['wheel', 'scroll', 'pointerdown', 'touchstart', 'keydown', 'hashchange', 'click', 'focusin']) {
+        window.addEventListener(event, load, { passive: true, signal: events.signal })
+      }
     }
     return () => {
       disposed = true
       events.abort()
-      window.clearTimeout(timer)
+      nearby.disconnect()
     }
   }, [])
   const [language, setLanguage] = useState<Language>('en')
@@ -351,13 +362,13 @@ export default function App() {
       )}
       </main>
       {dialog && sections && (
-        <sections.Dialog title={mode.title}
+        <Suspense fallback={null}><sections.Dialog title={mode.title}
           onClose={() => {
             setDialog(false)
             requestAnimationFrame(() => (trigger.current ?? document.getElementById('more'))?.focus())
           }}>
           <Details mode={mode} />
-        </sections.Dialog>
+        </sections.Dialog></Suspense>
       )}
     </CopyContext.Provider>
   )

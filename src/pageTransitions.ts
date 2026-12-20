@@ -8,7 +8,7 @@ export { gsap, ScrollTrigger }
 export function usePageTransitions() {
   useLayoutEffect(() => {
     // The sections stay mounted so their scroll positions never shift.
-    const decorations = document.querySelectorAll('.hero, .blend-field, .project-sky, .work-fan, .contact-seal')
+    const decorations = document.querySelectorAll('.hero, .blend-field, .project-sky, .work-fan, .contact-seal, .hero-atmosphere, .halo')
     const visibility = new IntersectionObserver(entries => {
       for (const entry of entries) {
         entry.target.toggleAttribute('data-offscreen', !entry.isIntersecting)

@@ -1,3 +1,4 @@
+import { frameBudget } from './frameBudget'
 // Angles are measured from the downward vertical in the SVG's local space.
 export const charms = [
   { rest: -61, length: 152, bottom: 240, halfWidth: 0 },
@@ -69,7 +70,13 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
     }
   }
 
+  const limited = frameBudget()
   function render(now: number) {
+    const busy = limited(now)
+    if (!drag && now - last < (busy ? 30 : 15)) {
+      frame = requestAnimationFrame(render)
+      return
+    }
     frame = 0
     let elapsed = Math.min((now-last)/1000, .05)
     last = now
@@ -82,7 +89,8 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
     impact = 0
     // Translate in the original 500 × 520 coordinate system. Round subpixel
     // noise so stationary parts do not invalidate their styles each frame.
-    assembly.style.transform = `translate(${(100*x/500).toFixed(3)}%, ${(100*y/520).toFixed(3)}%)`
+    const translation = `translate(${(100*x/500).toFixed(3)}%, ${(100*y/520).toFixed(3)}%)`
+    if (assembly.style.transform !== translation) assembly.style.transform = translation
     for (const p of parts) {
       const twist = Math.cos(limit(p.velocity*.075,.52))
       p.node.style.transform = 'rotate(' + p.angle.toFixed(5) + 'rad) scaleX(' + twist.toFixed(4) + ')'

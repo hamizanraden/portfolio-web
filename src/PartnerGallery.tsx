@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from './data'
-import './partners.css'
 
 // Each slot represents a distinct project. Replace sample covers with partner photos.
 const entries = [
@@ -23,15 +22,15 @@ export default function PartnerGallery() {
     return project ? [{
       ...project, photo: Boolean(photo),
       src: import.meta.env.BASE_URL + (photo ?? `projects/${preview}.webp`),
+      thumb: import.meta.env.BASE_URL + (photo ?? `projects/thumbs/${preview}.webp`),
     }] : []
   })
-  const section = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
   const [order, setOrder] = useState(() => gallery.map((_, i) => i))
   const active = order[0]
   const current = gallery[active]
   useEffect(() => {
-    if (location.hash === '#partners') section.current?.scrollIntoView({behavior:'instant'})
+    if (location.hash === '#partners') document.getElementById('partners')?.scrollIntoView({behavior:'instant'})
   }, [])
 
   function select(slot: number) {
@@ -53,8 +52,7 @@ export default function PartnerGallery() {
     hidden: { opacity: 0, y: 22 },
     visible: { opacity: 1, y: 0, transition: { duration: .52 } },
   }
-  return <section className="partners" id="partners" ref={section} tabIndex={-1} aria-labelledby="partner-name">
-    <motion.div className="partner-inner" initial={reduce ? false : 'hidden'} whileInView="visible"
+  return <motion.div className="partner-inner" initial={reduce ? false : 'hidden'} whileInView="visible"
       viewport={{ once: true, amount: .12 }} variants={{visible:{transition:{staggerChildren:.065}}}}>
       <motion.div variants={reveal} className="mode">04 &nbsp; // &nbsp; {rail.partners} · {partners.sample}</motion.div>
       <motion.div variants={reveal} className="partner-intro">
@@ -68,7 +66,9 @@ export default function PartnerGallery() {
           <motion.div variants={reveal} className="partner-feature">
             <Dialog.Trigger className="partner-image" aria-label={partners.enlarge + ' · ' + current.name}>
               <AnimatePresence initial={false}>
-                <motion.img key={active} src={current.src} alt={current.name} loading="lazy"
+                <motion.img key={active} src={current.src} alt={current.name} loading="lazy" decoding="async"
+                  srcSet={current.photo ? undefined : current.thumb + ' 640w, ' + current.src + ' 1280w'}
+                  sizes="(max-width: 759px) 90vw, 480px"
                   data-screen={!current.photo}
                   initial={{opacity:0,scale:reduce ? 1 : 1.04}} animate={{opacity:1,scale:1}}
                   exit={{opacity:0}} transition={{duration:reduce ? 0 : .32}}/>
@@ -79,7 +79,7 @@ export default function PartnerGallery() {
           <div className="partner-grid">
             {order.slice(1).map((id, i) => (
               <motion.button key={i} className="partner-image" variants={reveal} onClick={() => select(i+1)}>
-                <img src={gallery[id].src} alt="" loading="lazy"/>
+                <img decoding="async" src={gallery[id].thumb} alt="" loading="lazy"/>
                 <span>{gallery[id].name}</span>
               </motion.button>
             ))}
@@ -113,5 +113,4 @@ export default function PartnerGallery() {
         </Dialog.Portal>
       </Dialog.Root>
     </motion.div>
-  </section>
 }

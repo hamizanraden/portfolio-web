@@ -1,12 +1,23 @@
-import { memo, useState } from 'react'
+import { lazy, memo, Suspense, useRef, useState } from 'react'
 import ProfileSection from './ProfileSection'
 import Projects from './Projects'
-import PartnerGallery from './PartnerGallery'
+import { useInView } from 'motion/react'
+import './partners.css'
 import ContactSection from './ContactSection'
 
 export { gsap } from './pageTransitions'
 export { landingStart } from './useFolderIntro'
-export { Dialog } from './ui/Dialog'
+export const Dialog = lazy(() => import('./ui/Dialog').then(module => ({ default: module.Dialog })))
+const PartnerGallery = lazy(() => import('./PartnerGallery'))
+
+function Partners() {
+  const ref = useRef<HTMLElement>(null)
+  const nearby = useInView(ref, { once: true, margin: '1200px 0px' })
+  return <section id="partners" ref={ref} className="partners" tabIndex={-1} aria-labelledby="partner-name">
+    {(nearby || location.hash === '#partners' || location.hash === '#contact') &&
+      <Suspense fallback={null}><PartnerGallery/></Suspense>}
+  </section>
+}
 
 export const Sections = memo(function Sections() {
   const [muted, setMuted] = useState(false)
@@ -26,7 +37,7 @@ export const Sections = memo(function Sections() {
         </div>
       </div>
       <Projects muted={muted} />
-      <PartnerGallery />
+      <Partners />
       <ContactSection />
     </>
   )

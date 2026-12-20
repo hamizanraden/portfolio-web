@@ -1,5 +1,6 @@
+import { frameBudget } from './frameBudget'
 import { gsap, ScrollTrigger } from './pageTransitions'
-import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 function smooth(v: number) {
@@ -52,8 +53,7 @@ function sample(step: number, path = track) {
   })
 }
 
-export function useFolderIntro(index: number, filter: string, reduce: boolean, onLand: (action: 'slide' | 'land') => void) {
-  const section = useRef<HTMLElement>(null)
+export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: boolean, index: number, filter: string, reduce: boolean, onLand: (action: 'slide' | 'land') => void) {
   const fan = useRef<HTMLDivElement>(null)
   const [done, setDone] = useState(false)
   const playLanding = useEffectEvent(onLand)
@@ -61,6 +61,7 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
   const selectedIndex = useEffectEvent(() => index)
 
   useLayoutEffect(() => {
+    if (!mounted) return
     const scene = section.current!
     const root = fan.current!
     if (reduce) {
@@ -69,8 +70,12 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
     }
     const pin = scene.querySelector<HTMLElement>('.project-pin')!
     const sky = pin.querySelector<HTMLElement>('.project-sky')!
-    const sheets = Array.from(root.querySelectorAll<HTMLElement>('button.work-sheet'))
+    const sheets = Array.from(root.querySelectorAll<HTMLButtonElement>('button.work-sheet'))
     const copies = Array.from(root.querySelectorAll<HTMLElement>('.ribbon-copy'))
+    const caption = root.querySelector<HTMLElement>('.orbit-caption')!
+    const info = pin.querySelector<HTMLElement>('.work-copy')!
+    const flap = root.querySelector<HTMLElement>('.work-flap')!
+    const skyLayers = Array.from(sky.children) as (HTMLElement | SVGElement)[]
     const count = sheets.length
     const landingSpan = .965 - landingStart
     const bendStart = 20
@@ -82,7 +87,7 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
     function receive() {
       const drop = Math.min(7, cardHeight * .032)
       const tilt = 1.45
-      for (const part of [...folder, ...sheets]) {
+      for (const part of [...folder, ...sheets.filter(sheet => !sheet.disabled)]) {
         impacts.get(part)?.cancel()
         impacts.set(part, part.animate([
           { translate: '0 0', rotate: '0deg' },
@@ -93,6 +98,17 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
         ], { duration: 245, easing: 'ease-out' }))
       }
       playLanding('land')
+    }
+    const limited = frameBudget()
+    let lastSky = -Infinity
+    let perspective = 650
+    const hidden = new Set<HTMLElement>()
+    const settled = new Set<HTMLElement>()
+    function hide(sheet: HTMLElement) {
+      if (hidden.has(sheet)) return
+      hidden.add(sheet)
+      sheet.style.setProperty('--alpha', '0')
+      sheet.setAttribute('data-parked', '')
     }
     let received = 0
     let last = -1
@@ -113,8 +129,16 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
 
     function draw(p: number, force = false) {
       if (!force && p === last) return
+      if (force) settled.clear()
       const end = p >= .98
-      sky.style.setProperty('--journey', String(smooth(p)))
+      // Scope animated values to their consumers, not every descendant of the scene.
+      const now = performance.now()
+      // Under load only the slow background parallax can skip a frame.
+      if (force || end || p <= 0 || !limited(now) || now - lastSky >= 32) {
+        const journey = smooth(p).toFixed(4)
+        for (const layer of skyLayers) layer.style.setProperty('--journey', journey)
+        lastSky = now
+      }
       if (force || end !== finished) {
         finished = end
         scene.toggleAttribute('data-orbit', !end)
@@ -128,9 +152,9 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
       const reveal = smooth((p - .665) / (landingStart - .665))
       const hinge = reveal * (1 - smooth((p - .93) / .05))
       scene.style.setProperty('--reveal', String(reveal))
-      scene.style.setProperty('--hinge', -32 * hinge + 'deg')
-      scene.style.setProperty('--intro', String(1 - smooth((p - .54) / .115)))
-      scene.style.setProperty('--copy', String(smooth((p - .84) / .135)))
+      flap.style.setProperty('--hinge', -32 * hinge + 'deg')
+      caption.style.setProperty('--intro', String(1 - smooth((p - .54) / .115)))
+      info.style.setProperty('--copy', String(smooth((p - .84) / .135)))
 
       // One moving ribbon. Match its speed at the turn and advance far
       // enough for the last sheet to reach the folder, even after filtering.
@@ -144,10 +168,15 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
       const zoom = 1 + portrait * .52
       function place(sheet: HTMLElement, step: number, side = 0, tucked = false, depth = 1) {
         const copy = sheet.classList.contains('ribbon-copy')
-        if (step < 0 || (copy && step >= track.length - 1)) {
-          sheet.style.setProperty('--alpha','0')
+        if (step <= 0 || ((copy || tucked) && step >= landingStep)) {
+          hide(sheet)
           return
         }
+        if (hidden.delete(sheet)) sheet.removeAttribute('data-parked')
+        if (step >= landingStep && !force) {
+          if (settled.has(sheet)) return
+          settled.add(sheet)
+        } else settled.delete(sheet)
         const pathStep = copy ? step : Math.min(step, landingStep)
         const [u,v,w,roll,turn] = sample(pathStep, copy ? track : folderTrack)
         const entry = 1 - smooth((step - 3) / 2)
@@ -170,7 +199,7 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
         const z = !copy && pathStep >= 16 ? depth : layer + Math.round(w * 40)
         const shade = step < 9 ? smooth((step - 2) / 2) * (1 - smooth((step - 6) / 2)) : 0
         sheet.style.setProperty('--shade', shade ? `brightness(${1 - shade * .48})` : 'none')
-        sheet.style.setProperty('--flight', `translate3d(${dx}px,${dy}px,0) perspective(${Math.max(650,width*.95)}px) rotate(${tilt}deg) rotateY(${yaw}deg) scale(${scale})`)
+        sheet.style.setProperty('--flight', `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) perspective(${perspective}px) rotate(${tilt.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg) scale(${scale.toFixed(4)})`)
         sheet.style.setProperty('--depth', String(z))
         sheet.style.setProperty('--corner', mix(.65,2.4,t)+'cqw')
         const entering = smooth(step / (.45 + portrait * .65))
@@ -200,6 +229,7 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
       const box = root.getBoundingClientRect()
       const stage = pin.getBoundingClientRect()
       width = stage.width
+      perspective = Math.max(650, width * .95)
       height = window.innerHeight
       root.style.setProperty('--title-x', width / 2 + stage.left - box.left + 'px')
       root.style.setProperty('--title-y', height * .49 + stage.top - box.top + 'px')
@@ -264,10 +294,11 @@ export function useFolderIntro(index: number, filter: string, reduce: boolean, o
       trigger.kill()
       tween.kill()
       impacts.forEach(animation => animation.cancel())
+      hidden.forEach(sheet => sheet.removeAttribute('data-parked'))
     }
-  }, [filter, reduce])
+  }, [filter, reduce, section, mounted])
 
-  return { section, fan, ready: done || reduce }
+  return { fan, ready: mounted && (done || reduce) }
 }
 
 

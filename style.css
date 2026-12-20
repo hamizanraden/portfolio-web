@@ -323,6 +323,10 @@ main{isolation:isolate}
   #cards button:hover::after{content:"";position:absolute;inset:-9px;border-radius:inherit}
 }
 
+/* Release offscreen layers without changing the layout used by ScrollTrigger. */
+.hero[data-offscreen] #cards button{will-change:auto}
+:is(.blend-field,.project-sky,.hero-atmosphere,.halo)[data-offscreen]{visibility:hidden}
+
 /* Stop decorative timelines outside the viewport without resetting their phase. */
 [data-offscreen], [data-offscreen] *, [data-offscreen]::before,
 [data-offscreen] *::before, [data-offscreen] *::after{animation-play-state:paused!important}

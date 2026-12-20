@@ -18,7 +18,9 @@ try {
   const markup = renderToString(createElement(App))
     .replaceAll('/assets/profile.webp', './assets/' + portrait)
     .replaceAll('/portraits/', './portraits/')
-  await writeFile('dist/index.html', html.replace(root, () => '<div id="root">' + markup + '</div>'))
+  // Discover the render-blocking sheet before the entry and module preloads.
+  const page = html.replace(/(  <script type="module"[\s\S]*?)(  <link rel="stylesheet"[^>]*>\s*)/, '$2$1')
+  await writeFile('dist/index.html', page.replace(root, () => '<div id="root">' + markup + '</div>'))
 } finally {
   await vite.close()
 }

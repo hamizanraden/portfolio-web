@@ -171,7 +171,7 @@
 #project-folder{position:absolute;bottom:0;left:0;pointer-events:none}
 .project-pin{position:sticky;top:0;overflow:clip;isolation:isolate}
 .project-sky{
-  --journey:1;
+
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   mask-image:linear-gradient(transparent,#000 28%);
   opacity:.52;
@@ -227,7 +227,9 @@
   [data-orbit] .work-fan{background:none}
   [data-orbit] .work-cover{z-index:6}
   .work-fan .ribbon-copy{position:absolute;pointer-events:none}
-  [data-orbit] .work-sheet{border-radius:var(--corner,2.4cqw);will-change:transform}
+  [data-orbit] .work-sheet{border-radius:var(--corner,2.4cqw)}
+  [data-orbit] .work-sheet[data-parked]{visibility:hidden}
+  [data-orbit] .work-fan:not([data-offscreen]) .work-sheet:not([data-parked]){will-change:transform}
   [data-orbit] .work-fan .work-sheet{
     transform:var(--flight)!important;z-index:var(--depth)!important;
     opacity:var(--alpha)!important;filter:var(--shade,none);transition:none;translate:none;
@@ -275,6 +277,10 @@
 /* Motion handles the fan poses. Individual translate moves each card
    around the same center without rotating its artwork. */
 /* Per-card values never affect preview descendants. */
+@property --journey {syntax:"<number>";inherits:false;initial-value:1}
+@property --intro {syntax:"<number>";inherits:false;initial-value:1}
+@property --copy {syntax:"<number>";inherits:false;initial-value:0}
+@property --hinge {syntax:"<angle>";inherits:false;initial-value:0deg}
 @property --flight {syntax:"*";inherits:false}
 @property --depth {syntax:"*";inherits:false}
 @property --corner {syntax:"*";inherits:false}
@@ -339,10 +345,19 @@
     animation:folder-orbit 44s linear infinite paused,folder-float 2.6s linear infinite paused;
   }
   .work-fan[data-expanded=true] {
-    animation-play-state:running;
+    animation-play-state:running,paused;
+  }
+  .work-fan[data-expanded=true] button.work-sheet:disabled{translate:none!important}
+  /* Stop changing orbit variables at the card boundary. */
+  .work-fan > :not(button.work-sheet), .work-sheet > * {
+    --folder-angle:0deg;
+    --folder-float:0deg;
   }
   .work-fan[data-expanded=true] button.work-sheet {
     transition:scale .36s cubic-bezier(.22,.75,.25,1),--folder-lift .42s ease;
+  }
+  @media(hover:hover) {
+    .work-fan[data-expanded=true]:has(button.work-sheet:hover) {animation-play-state:running}
   }
   .work-fan[data-expanded=true]:has(button.work-sheet:hover) button.work-sheet {
     --folder-lift:min(.3cqw,1.8px);

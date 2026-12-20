@@ -131,11 +131,15 @@ Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsun
 
 Gunakan `npm run build` agar HTML awal berisi beranda lengkap sebelum React aktif. Pertahankan markup awal yang sama untuk hidrasi, termasuk saat pengunjung memilih pengurangan gerakan. Intro dan animasi judul berjalan lewat CSS sambil browser mengunduh JavaScript.
 
-Pisahkan JavaScript Profil sampai Kontak dari beranda. Mulai pemuatan setelah 1,1 detik atau segera ketika ada interaksi atau tautan langsung. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
+Pisahkan JavaScript Profil sampai Kontak dari beranda. Muat bagian berikutnya saat ada interaksi, tautan langsung, atau bagian Profil mulai terlihat. Dahulukan stylesheet beranda sebelum modul JavaScript. Cache satu tahun hanya untuk aset build di /assets/ yang memakai hash pada nama berkas. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
 
 Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
 
 Pertahankan gantungan pada bidang 500 × 520. Pisahkan pengait dan tiap ornamen ke lapisan SVG sendiri dengan poros di (250, 151). Gerakkan lapisan lewat transformasi CSS dan aktifkan `will-change` hanya selama bergerak. Hentikan simulasi ketika diam atau keluar dari layar.
+
+Pasang kartu saat jarak ke Proyek kurang dari 1000 px dan galeri dalam 1200 px. Gunakan thumbnail untuk kartu dan foto kecil galeri. Pertahankan tinggi bagian sebelum kontennya dimuat. Hindari memperbarui transformasi kartu yang sudah tersimpan. Gunakan satu AudioContext bersama untuk gantungan dan folder.
+
+Pantau durasi frame melalui callback animasi yang aktif. Saat perangkat kewalahan, kurangi frekuensi pembaruan orbit, ayunan bebas, dan paralaks. Pertahankan respons tarikan langsung dan posisi kartu sesuai progres scroll. Uji scroll maju dan mundur dengan simulasi mobile 390 × 844, DPR 2, CPU 4× lebih lambat, jaringan 4 Mbps dan latensi 100 ms.
 
 Jeda animasi dekoratif dan orbit di luar layar. Gunakan ulang buffer audio untuk efek berulang. Uji build produksi dengan cache kosong, periksa transfer awal dan amati beban browser saat diam di Kontak serta saat menggulir Profil dan Proyek.
 

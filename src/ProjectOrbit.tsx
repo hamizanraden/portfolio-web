@@ -1,3 +1,4 @@
+import { frameBudget } from './frameBudget'
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import portrait from '../assets/profile.webp'
@@ -41,6 +42,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   let radiusX: number, radiusY: number, frame: number
   let previousTime: number | null = null
   let hovered: HTMLButtonElement | null = null
+  const limited = frameBudget()
   let floatPhase = 0
   const lift = cards.map(() => 0)
   
@@ -60,10 +62,12 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
       const left = cos * x - sin * y
       const top = sin * x + cos * y + lift[index] * Math.sin(floatPhase + index * 1.2)
       // Keep orbit placement independent of Motion's entrance and exit transforms.
-      card.style.translate = `calc(-50% + ${left}px) calc(-50% + ${top}px)`
-      card.style.scale = String(0.94 + depth * 0.13)
-      card.style.zIndex = depth >= 0 ? '2' : '0'
-      card.style.setProperty('--depth', String(1 + Math.min(depth, 0) * 0.35))
+      card.style.translate = `calc(-50% + ${left.toFixed(2)}px) calc(-50% + ${top.toFixed(2)}px)`
+      card.style.scale = (0.94 + depth * 0.13).toFixed(4)
+      const layer = depth >= 0 ? '2' : '0'
+      if (card.style.zIndex !== layer) card.style.zIndex = layer
+      const opacity = depth < 0 ? (1 + depth * .35).toFixed(3) : '1'
+      if (card.style.getPropertyValue('--depth') !== opacity) card.style.setProperty('--depth', opacity)
     })
   }
   
@@ -73,6 +77,11 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     positionCards()
   }
   function rotateCards(time: number) {
+    const busy = limited(time)
+    if (previousTime !== null && time - previousTime < (busy ? 30 : 15)) {
+      frame = requestAnimationFrame(rotateCards)
+      return
+    }
     const dt = previousTime === null ? 0 : Math.min(time - previousTime, 64)
     const blend = 1 - Math.exp(-dt / 165)
     state.tilt += (path.tilt - state.tilt) * blend

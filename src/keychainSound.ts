@@ -1,3 +1,5 @@
+import { acquireAudio, releaseAudio } from './audio'
+
 // Short, inharmonic resonances with a noisy attack, like metal on metal.
 const pitches = [.76, .92, 1.08, 1.26]
 function strike(context: AudioContext) {
@@ -28,22 +30,18 @@ export function createKeychainSound() {
 
   function unlock() {
     if (muted || !window.AudioContext) return
-    if (!context) {
-      context = new AudioContext()
-      context.onstatechange = () => {
-        if (context?.state !== 'running' || !pending) return
-        const hit = pending
-        pending = undefined
-        // Never replay an old swing after a delayed autoplay permission.
-        if (performance.now() - hit.time < 250) play(hit.speed)
-      }
-    }
-    if (context.state === 'suspended') void context.resume().catch(() => {})
+    context ??= acquireAudio(onState)
+    if (context?.state === 'suspended') void context.resume().catch(() => {})
+  }
+  function onState() {
+    if (context?.state !== 'running' || !pending) return
+    const hit = pending
+    pending = undefined
+    if (performance.now() - hit.time < 250) play(hit.speed)
   }
   function close() {
     pending = undefined
-    if (context) context.onstatechange = null
-    void context?.close()
+    releaseAudio(onState)
     context = undefined
     sample = undefined
     nextHit = 0
