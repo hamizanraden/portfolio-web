@@ -338,3 +338,6 @@ main{isolation:isolate}
 @media(prefers-reduced-motion:no-preference){
   #projects.pending-section{min-height:calc(100svh + max(3450px,505svh))}
 }
+
+/* Wait for the first orbit measurement before showing the cards. */
+#cards:not([data-positioned]){visibility:hidden}

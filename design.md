@@ -129,6 +129,8 @@ Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsun
 
  Batasi bingkai Skills sesuai siluet termasuk lengan yang terangkat. Saat menguji LCP di ponsel, tunggu setidaknya 16 detik tanpa interaksi agar pergantian pertama ikut terukur.
 
+Gunakan `npm run build` agar HTML awal berisi beranda lengkap sebelum React aktif. Pertahankan markup awal yang sama untuk hidrasi, termasuk saat pengunjung memilih pengurangan gerakan. Intro dan animasi judul berjalan lewat CSS sambil browser mengunduh JavaScript.
+
 Pisahkan JavaScript Profil sampai Kontak dari beranda. Mulai pemuatan setelah 1,1 detik atau segera ketika ada interaksi atau tautan langsung. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
 
 Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.

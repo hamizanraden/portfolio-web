@@ -128,6 +128,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   reducedMotion.addEventListener('change', updateMotion, options)
   document.addEventListener('visibilitychange', updateMotion, options)
   measureOrbit()
+  container.dataset.positioned = 'true'
   updateMotion()
   return () => {
     controller.abort()

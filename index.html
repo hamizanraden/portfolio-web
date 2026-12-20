@@ -13,4 +13,50 @@
 </head>
 <body id="top" class="dark">
 <div id="root"></div>
+<template id="intro-template">
+  <div class="intro" role="region" aria-label="Raden Hamizan Rizky Kusuma portfolio">
+    <div class="intro-mark">
+      <svg viewBox="0 0 600 360" aria-hidden="true">
+        <g transform="rotate(-12 300 180)">
+          <ellipse cx="300" cy="180" rx="273" ry="125" stroke-dasharray="2 6" opacity=".32"/>
+          <ellipse class="intro-path" cx="300" cy="180" rx="254" ry="110" pathLength="1"/>
+          <circle cx="554" cy="180" r="6" fill="currentColor"/>
+        </g>
+      </svg>
+      <div class="intro-word" aria-hidden="true"><b>&gt;_</b>RADEN<span>.DEV</span></div>
+    </div>
+    <button class="intro-skip">Skip intro <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+  </div>
+</template>
+<script>
+  // Start independently of React so the opening animation overlaps the download.
+  (() => {
+    const key = 'raden.intro.seen'
+    if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    try {
+      if (new URLSearchParams(location.search).get('intro') !== '1' && sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch { return }
+    const root = document.getElementById('root')
+    const intro = document.getElementById('intro-template').content.firstElementChild
+    root.inert = true
+    document.body.append(intro)
+    const timer = setTimeout(finish, 920)
+    function skip(event) {
+      if (event.key === 'Escape' || event.key === 'Enter') {
+        event.preventDefault()
+        finish()
+      }
+    }
+    function finish() {
+      clearTimeout(timer)
+      window.removeEventListener('keydown', skip)
+      root.inert = false
+      intro.classList.add('leaving')
+      setTimeout(() => intro.remove(), 270)
+    }
+    window.addEventListener('keydown', skip)
+    intro.querySelector('button').addEventListener('click', finish, { once: true })
+  })()
+</script>
 </body></html>

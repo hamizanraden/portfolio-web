@@ -56,8 +56,9 @@ function Header({ language, onLanguage, onProjects, ready }: {
     return () => controller.abort()
   }, [open])
   const [dark, setDark] = useState(true)
-  const [time, setTime] = useState(jakartaTime)
+  const [time, setTime] = useState('--:--')
   useEffect(() => {
+    setTime(jakartaTime())
     const id = setInterval(() => setTime(jakartaTime()), 10000)
     return () => clearInterval(id)
   }, [])
@@ -310,7 +311,7 @@ export default function App() {
                 {modes.map(item => (
                   <motion.div key={item.icon} aria-hidden={item !== mode}
                     initial={false}
-                    animate={{ opacity: item === mode ? 1 : 0, y: reduce || item === mode ? 0 : 8 }}
+                    animate={{ opacity: item === mode ? 1 : 0, y: item === mode ? 0 : 8 }}
                     transition={{ duration: reduce ? 0 : item === mode ? 0.4 : 0.14 }}>
                     <h2>{item.heading}</h2>
                     <p>{item.description}</p>
