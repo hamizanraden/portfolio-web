@@ -18,8 +18,13 @@ try {
   const markup = renderToString(createElement(App))
     .replaceAll('/assets/profile.webp', './assets/' + portrait)
     .replaceAll('/portraits/', './portraits/')
-  // Discover the render-blocking sheet before the entry and module preloads.
-  const page = html.replace(/(  <script type="module"[\s\S]*?)(  <link rel="stylesheet"[^>]*>\s*)/, '$2$1')
+  // Ship the hero styles with the HTML to avoid a render-blocking round trip.
+  // Relative URLs in the generated stylesheet were relative to /assets/.
+  const sheet = html.match(/<link rel="stylesheet"[^>]*href="\.\/(assets\/index-[^"]+\.css)"[^>]*>/)
+  if (!sheet) throw new Error('Missing hero stylesheet')
+  const css = (await readFile('dist/' + sheet[1], 'utf8'))
+    .replace(/url\((["']?)\.\//g, 'url($1./assets/')
+  const page = html.replace(sheet[0], () => '<style>' + css + '</style>')
   await writeFile('dist/index.html', page.replace(root, () => '<div id="root">' + markup + '</div>'))
 } finally {
   await vite.close()

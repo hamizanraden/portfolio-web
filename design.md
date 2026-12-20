@@ -131,7 +131,7 @@ Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsun
 
 Gunakan `npm run build` agar HTML awal berisi beranda lengkap sebelum React aktif. Pertahankan markup awal yang sama untuk hidrasi, termasuk saat pengunjung memilih pengurangan gerakan. Intro dan animasi judul berjalan lewat CSS sambil browser mengunduh JavaScript.
 
-Pisahkan JavaScript Profil sampai Kontak dari beranda. Muat bagian berikutnya saat ada interaksi, tautan langsung, atau bagian Profil mulai terlihat. Dahulukan stylesheet beranda sebelum modul JavaScript. Cache satu tahun hanya untuk aset build di /assets/ yang memakai hash pada nama berkas. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
+Pisahkan JavaScript Profil sampai Kontak dari beranda. Muat bagian berikutnya saat ada interaksi, tautan langsung, atau bagian Profil mulai terlihat. Sertakan CSS beranda langsung dalam HTML produksi dan pertahankan jalur font relatif ke folder assets. Cache satu tahun hanya untuk aset build di /assets/ yang memakai hash pada nama berkas. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
 
 Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
 
