@@ -30,8 +30,9 @@
   #main-links a{font-size:13px;padding-inline:10px}
 }
 @media(max-width:960px){
-  .site-header{padding-block:16px}
-  .site-header.is-scrolled{background:var(--bg);backdrop-filter:none}
+  /* Move the compact bar without animating layout on the first swipe. */
+  .site-header{padding-block:9px;transform:translateY(7px)}
+  .site-header.is-scrolled{background:var(--bg);backdrop-filter:none;transform:translateY(0)}
   .nav-inner{gap:10px}
   .tools{margin-left:auto}
   .menu-toggle{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;order:1}
@@ -61,5 +62,6 @@
   #main-links a{transition:color .2s}
 }
 @media(max-width:960px) and (prefers-reduced-motion:no-preference){
+  .site-header{transition:transform .28s,background-color .28s,border-color .28s}
   #main-links{transition:opacity .2s,transform .24s,visibility .2s}
 }

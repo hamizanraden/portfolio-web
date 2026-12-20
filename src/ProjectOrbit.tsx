@@ -71,12 +71,66 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     })
   }
   
-  function measureOrbit() {
-    radiusX = guide.offsetWidth / 2
-    radiusY = guide.offsetHeight / 2
+  // Touch devices can run a steady orbit on the browser's animation clock.
+  // Leave transform/opacity to Motion for character entrances and exits.
+  const touchOrbit = matchMedia('(hover: none) and (pointer: coarse)')
+  const native = CSS.supports('translate: 1px 1px') && CSS.supports('animation-timing-function: steps(2, jump-none)') && 'animate' in Element.prototype
+  let flights: Animation[] = []
+  function stopFlights() {
+    if (!flights.length) return
+    const elapsed = Number(flights[0].currentTime ?? 0)
+    state.angle = (state.angle + path.direction * turn * elapsed / orbitDuration) % turn
+    flights.forEach(animation => animation.cancel())
+    flights = []
     positionCards()
   }
+  function startFlights() {
+    const tilt = state.tilt * Math.PI / 180
+    const cos = Math.cos(tilt), sin = Math.sin(tilt)
+    const timing = { duration: orbitDuration, iterations: Infinity }
+    const flow = -1000 * state.angle / turn
+    for (const line of lines) {
+      flights.push(line.animate({ strokeDashoffset: [flow, flow - 1000 * path.direction] }, timing))
+    }
+    // One shared ellipse, phase-shifted for each button. At mobile sizes
+    // 64 segments keep the interpolation error below half a CSS pixel.
+    const frames = Array.from({ length: 65 }, (_, i) => {
+      const phase = turn * i / 64
+      const depth = Math.sin(phase)
+      const x = radiusX * Math.cos(phase), y = radiusY * depth
+      return {
+        translate: `calc(-50% + ${cos*x - sin*y}px) calc(-50% + ${sin*x + cos*y}px)`,
+        scale: String(.94 + depth * .13),
+        filter: `opacity(${1 + Math.min(0, depth) * .35})`,
+      }
+    })
+    cards.forEach((card, i) => {
+      const phase = (1 + state.angle / turn + i / cards.length) % 1
+      const reverse = path.direction < 0
+      const options: KeyframeAnimationOptions = {
+        ...timing, direction: reverse ? 'reverse' : 'normal',
+        delay: -(reverse ? 1 - phase : phase) * orbitDuration,
+      }
+      flights.push(card.animate(frames, options))
+      flights.push(card.animate([{ zIndex: '2' }, { zIndex: '0' }], { ...options, easing: 'steps(2, jump-none)' }))
+    })
+  }
+
+  function measureOrbit() {
+    const width = guide.offsetWidth, height = guide.offsetHeight
+    if (width === radiusX * 2 && height === radiusY * 2) return
+    const moving = flights.length > 0
+    stopFlights()
+    radiusX = width / 2
+    radiusY = height / 2
+    positionCards()
+    if (moving) updateMotion()
+  }
   function rotateCards(time: number) {
+    if (native && touchOrbit.matches && state.tilt === path.tilt && !hovered && Math.abs(state.speed - path.direction) < .001) {
+      startFlights()
+      return
+    }
     const busy = limited(time)
     if (previousTime !== null && time - previousTime < (busy ? 30 : 15)) {
       frame = requestAnimationFrame(rotateCards)
@@ -101,6 +155,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     frame = requestAnimationFrame(rotateCards)
   }
   function updateMotion() {
+    stopFlights()
     cancelAnimationFrame(frame)
     previousTime = null
     if (reducedMotion.matches) {
@@ -119,7 +174,10 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   const options = { signal: controller.signal }
   for (const card of cards) {
     card.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') hovered = card
+      if (event.pointerType === 'mouse') {
+        hovered = card
+        if (flights.length) updateMotion()
+      }
     }, options)
     card.addEventListener('pointerleave', () => {
       if (hovered === card) hovered = null
@@ -134,6 +192,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     updateMotion()
   })
   visibility.observe(art)
+  touchOrbit.addEventListener('change', updateMotion, options)
   reducedMotion.addEventListener('change', updateMotion, options)
   document.addEventListener('visibilitychange', updateMotion, options)
   measureOrbit()
@@ -143,6 +202,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     controller.abort()
     observer.disconnect()
     visibility.disconnect()
+    stopFlights()
     cancelAnimationFrame(frame)
   }
 }
