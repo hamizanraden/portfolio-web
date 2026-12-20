@@ -127,7 +127,11 @@ Tautan `mailto:` dan tombol salin menggunakan alamat yang sama dari `src/data.ts
 
 Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsung dari foto asli dengan rasio tetap tanpa retus. Gunakan lebar 400, 640, dan 847 px untuk About serta 480, 800, 1120, dan 1440 px untuk Skills. Samakan imagesrcset dan imagesizes preload About di index.html dengan sumber di ProjectOrbit.tsx. Tampilkan satu lapisan per foto. Muat beranda bersamaan dengan intro dan siapkan Skills tiga detik sebelum pergantian pertama saat beranda terlihat. Pertahankan foto sebelumnya hingga gambar berikutnya tersedia. Gantungan memakai WebP kecil.
 
- Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
+ Batasi bingkai Skills sesuai siluet termasuk lengan yang terangkat. Saat menguji LCP di ponsel, tunggu setidaknya 16 detik tanpa interaksi agar pergantian pertama ikut terukur.
+
+Pisahkan JavaScript Profil sampai Kontak dari beranda. Mulai pemuatan setelah 1,1 detik atau segera ketika ada interaksi atau tautan langsung. Pertahankan ukuran sementara bagian proyek agar posisi gulir stabil. Simpan gaya tombol beranda di CSS awal.
+
+Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
 
 Pertahankan gantungan pada bidang 500 × 520. Pisahkan pengait dan tiap ornamen ke lapisan SVG sendiri dengan poros di (250, 151). Gerakkan lapisan lewat transformasi CSS dan aktifkan `will-change` hanya selama bergerak. Hentikan simulasi ketika diam atau keluar dari layar.
 

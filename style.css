@@ -52,7 +52,7 @@ time,small,.mode{font: 500 .76em JetBrains,monospace;letter-spacing:.05em}
 i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none;background:var(--bg)}
 #stage{position:relative;align-self:stretch;background:radial-gradient(ellipse closest-side,#99425214,transparent)}
 #stage:before{content:"";position:absolute;inset:0 -12%;background:radial-gradient(#94949855 .8px,transparent 1px) center/17px 17px;mask-image:radial-gradient(ellipse,#000 12%,transparent 72%);pointer-events:none}
-.art{position:absolute;isolation:isolate;width:100%;height:min(100%,58vw);bottom:0}
+.art{position:absolute;isolation:isolate;container-type:size;width:100%;height:min(100%,58vw);bottom:0}
 @media(min-width:961px){.art{height:min(100%,58vw,820px);inset-block:0;margin-block:auto}}
 .portrait{
  position:absolute;z-index:1;pointer-events:none;
@@ -70,9 +70,17 @@ i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none
 }
 .portrait-color{filter:saturate(.62) hue-rotate(-10deg) contrast(1.06) brightness(.89)}
 .dark .portrait-color{filter:saturate(.64) hue-rotate(-10deg) contrast(1.04) brightness(.81)}
-.portrait[data-portrait="code"]{width:100%;left:0;container-type:inline-size}
+/* Bound the wider pose by the same portrait height as About. The optical
+   center includes the raised arm, so the face stays aligned with the halo. */
+.portrait[data-portrait="code"]{
+  --frame:min(81.8%,62cqh);
+  width:var(--frame);left:calc(50% - .5745 * var(--frame));overflow:clip;
+}
+@media(max-width:1220px){
+  .portrait[data-portrait="code"]{--frame:min(81.8%,64.5cqh)}
+}
 .portrait[data-portrait="code"] .portrait-color{
-  width:auto;height:min(154%,154cqw);left:50%;top:3%;translate:-57% -17.8%;
+  width:124%;height:auto;left:57.45%;top:3%;translate:-57% -17.8%;
   mask:url(assets/skills-silhouette.svg) center/100% 100% no-repeat;
   filter:saturate(.66) contrast(1.1) brightness(.96);
 }
@@ -320,4 +328,13 @@ main{isolation:isolate}
 [data-offscreen] *::before, [data-offscreen] *::after{animation-play-state:paused!important}
 @media(max-width:759px){
   .wave-light{animation:none;stroke-opacity:.38}
+}
+
+/* Reserve the scroll runway while the interactive sections load. */
+.contact-link{border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+@media(hover:hover){.contact-link:hover{color:var(--deep)}}
+
+.pending-section{min-height:100svh}
+@media(prefers-reduced-motion:no-preference){
+  #projects.pending-section{min-height:calc(100svh + max(3450px,505svh))}
 }

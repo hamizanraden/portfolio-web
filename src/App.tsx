@@ -1,16 +1,9 @@
-import Projects from './Projects'
-import ContactSection from './ContactSection'
-import PartnerGallery from './PartnerGallery'
-import { gsap } from './pageTransitions'
 import { motion, useReducedMotion } from 'motion/react'
-import ProfileSection from './ProfileSection'
 import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
-import { Dialog } from './ui/Dialog'
 import type { Language, Mode } from './data'
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { translations, CopyContext, useCopy } from './data'
-import { landingStart } from './useFolderIntro'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
 import OrbitRail from './OrbitRail'
@@ -21,7 +14,8 @@ const jakartaTime = () => new Date().toLocaleTimeString('en-GB', {
   timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
 })
 
-function Header({ language, onLanguage, onProjects }: {
+function Header({ language, onLanguage, onProjects, ready }: {
+  ready: boolean
   language: Language
   onLanguage: (value: Language) => void
   onProjects: (event: MouseEvent<HTMLAnchorElement>) => void
@@ -112,7 +106,7 @@ function Header({ language, onLanguage, onProjects }: {
           </div>
         </div>
       </header>
-      <OrbitRail links={links} active={active} onChange={setActive} />
+      <OrbitRail key={String(ready)} links={links} active={active} onChange={setActive} />
     </>
   )
 }
@@ -135,8 +129,33 @@ function Details({ mode }: {mode: Mode}) {
 }
 
 export default function App() {
-  const [muted, setMuted] = useState(false)
-  const toggleSound = () => setMuted(value => !value)
+  const [sections, setSections] = useState<typeof import('./Sections')>()
+  const [loadFailed, setLoadFailed] = useState(false)
+  const pendingFolder = useRef(false)
+  useEffect(() => {
+    // Let the hero paint first. Deep links and navigation take priority.
+    const events = new AbortController()
+    let disposed = false
+    const timer = window.setTimeout(load, 1100)
+    function load() {
+      window.clearTimeout(timer)
+      events.abort()
+      import('./Sections').then(bundle => {
+        if (!disposed) setSections(bundle)
+      }).catch(() => {
+        if (!disposed) setLoadFailed(true)
+      })
+    }
+    if ((location.hash && location.hash !== '#top') || window.scrollY > 0) load()
+    else for (const event of ['wheel', 'scroll', 'pointerdown', 'keydown', 'hashchange']) {
+      window.addEventListener(event, load, { passive: true, signal: events.signal })
+    }
+    return () => {
+      disposed = true
+      events.abort()
+      window.clearTimeout(timer)
+    }
+  }, [])
   const [language, setLanguage] = useState<Language>('en')
   const copy = translations[language]
   const { modes } = copy
@@ -168,11 +187,28 @@ export default function App() {
 
   function scrollToFolder(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
-    const projects = document.getElementById('projects')
-    if (!projects) return
     event.preventDefault()
+    if (!sections) {
+      pendingFolder.current = true
+      return
+    }
+    startFolderScroll(sections)
+  }
+
+  useLayoutEffect(() => {
+    if (!sections) return
+    if (pendingFolder.current) {
+      pendingFolder.current = false
+      startFolderScroll(sections)
+    } else if (location.hash === '#profile') {
+      document.getElementById('profile')?.scrollIntoView({behavior:'instant'})
+    }
+  }, [sections])
+
+  function startFolderScroll({ gsap, landingStart }: typeof import('./Sections')) {
+    const projects = document.getElementById('projects')!
     stopScroll.current?.()
-    const hash = event.currentTarget.hash
+    const hash = '#project-folder'
     const finish = (behavior: ScrollBehavior = 'instant') => {
       projects.scrollIntoView({ block: 'end', behavior })
       projects.focus({ preventScroll: true })
@@ -251,7 +287,7 @@ export default function App() {
 
   return (
     <CopyContext.Provider value={copy}>
-      <Header language={language} onLanguage={setLanguage} onProjects={scrollToFolder} />
+      <Header ready={!!sections} language={language} onLanguage={setLanguage} onProjects={scrollToFolder} />
       <main>
       <section className="hero" ref={hero}>
         <div className="hero-atmosphere" aria-hidden="true">
@@ -301,30 +337,26 @@ export default function App() {
           </svg>
         </div>
       </div>
-      <ProfileSection muted={muted} toggleSound={toggleSound} />
-      <div className="section-blend" aria-hidden="true">
-        <div className="blend-field project-bridge">
-          <div className="hero-dust" />
-          <svg className="hero-waves" viewBox="0 0 1200 400" preserveAspectRatio="none">
-            {Array.from({ length: 17 }, (_, i) => (
-              <path key={i} pathLength="100" className={i === 4 || i === 13 ? 'wave-light' : undefined}
-                d={`M -10 ${68 + i * 9} C 350 ${360 - i * 9} 735 ${44 + i * 6} 1210 ${295 - i * 10}`} />
-            ))}
-          </svg>
-        </div>
-      </div>
-      <Projects muted={muted} />
-      <PartnerGallery />
-      <ContactSection />
+      {sections ? <sections.Sections/> : loadFailed ? (
+        <button className="primary" onClick={() => location.reload()}>
+          {language === 'id' ? 'Muat ulang halaman' : 'Reload page'}
+        </button>
+      ) : (
+        <>
+          {['profile','projects','partners','contact'].map(id =>
+            <section className="pending-section" aria-busy="true" id={id} key={id}/>
+          )}
+        </>
+      )}
       </main>
-      {dialog && (
-        <Dialog title={mode.title}
+      {dialog && sections && (
+        <sections.Dialog title={mode.title}
           onClose={() => {
             setDialog(false)
             requestAnimationFrame(() => (trigger.current ?? document.getElementById('more'))?.focus())
           }}>
           <Details mode={mode} />
-        </Dialog>
+        </sections.Dialog>
       )}
     </CopyContext.Provider>
   )
