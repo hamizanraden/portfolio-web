@@ -227,12 +227,15 @@
   [data-orbit] .work-fan{background:none}
   [data-orbit] .work-cover{z-index:6}
   .work-fan .ribbon-copy{position:absolute;pointer-events:none}
-  [data-orbit] .work-sheet{border-radius:var(--corner,2.4cqw)}
+  [data-orbit] .work-sheet{border-radius:var(--corner,.65cqw)}
   [data-orbit] .work-sheet[data-parked]{visibility:hidden}
-  [data-orbit] .work-fan:not([data-offscreen]) .work-sheet:not([data-parked]){will-change:transform}
+  [data-orbit]:not([data-native-flight]) .work-fan:not([data-offscreen]) .work-sheet:not([data-parked]){will-change:transform}
   [data-orbit] .work-fan .work-sheet{
-    transform:var(--flight)!important;z-index:var(--depth)!important;
-    opacity:var(--alpha)!important;filter:var(--shade,none);transition:none;translate:none;
+    z-index:var(--depth)!important;transition:none;translate:none;
+  }
+  [data-orbit]:not([data-native-flight]) .work-fan .work-sheet{
+    transform:var(--flight)!important;
+    opacity:var(--alpha)!important;filter:var(--shade,none);
   }
   [data-orbit] :is(.work-back,.work-cover){
     opacity:var(--reveal);translate:0 calc((1 - var(--reveal))*32%);
@@ -322,7 +325,7 @@
   --angle:calc(var(--phase) - 3.2deg * sin(4 * var(--phase)));
   --bob:calc(var(--folder-lift) * sin(var(--folder-float) + 2 * var(--slot)));
   translate:calc(44.5cqw * var(--orbit-span) * var(--folder-radius) * cos(var(--angle)))
-            calc(33.5cqw * var(--orbit-span) * var(--folder-radius) * sin(var(--angle)) + var(--bob))!important;
+            calc(33.5cqw * var(--orbit-span) * var(--folder-radius) * sin(var(--angle)) + var(--bob));
 }
 .work-fan[data-expanded=true] button.work-sheet:is(:hover,:focus-visible) {
   scale:1.18;
@@ -347,6 +350,7 @@
   .work-fan[data-expanded=true] {
     animation-play-state:running,paused;
   }
+  .work-fan[data-coasting]{animation-play-state:paused}
   .work-fan[data-expanded=true] button.work-sheet:disabled{translate:none!important}
   /* Stop changing orbit variables at the card boundary. */
   .work-fan > :not(button.work-sheet), .work-sheet > * {

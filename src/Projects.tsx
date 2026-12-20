@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { useCopy } from './data'
@@ -127,6 +127,47 @@ export default function Projects({ muted }: { muted: boolean }) {
     })
     return () => { ramp.kill() }
   }, [expanded, previewing, open, reduce, fan])
+  useLayoutEffect(() => {
+    if (!expanded || switching || open || previewing || reduce || !folderVisible ||
+        !CSS.supports('translate: 1px 1px') ||
+        !matchMedia('(hover: none) and (pointer: coarse)').matches) return
+    const root = fan.current!
+    const orbit = root.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'folder-orbit')
+    if (!orbit) return
+    // Once the radius settles, animate only visible sheets on the compositor.
+    // Restore the CSS clock before a close, page turn, resize or dialog.
+    let motions: Animation[] = []
+    const stop = () => {
+      if (!motions.length) return
+      orbit.currentTime = motions[0].currentTime
+      motions.forEach(animation => animation.cancel())
+      motions = []
+      root.removeAttribute('data-coasting')
+    }
+    const resize = new ResizeObserver(() => {
+      stop()
+      const width = root.clientWidth * (pageCount > 7 ? 1 : .93)
+      const time = Number(orbit.currentTime)
+      root.setAttribute('data-coasting', '')
+      motions = Array.from(root.querySelectorAll('button.work-sheet:enabled'), (card, slot) => {
+        const frames = Array.from({ length: 97 }, (_, i) => {
+          const phase = 2 * Math.PI * (i / 96 + slot / pageCount - .25)
+          const angle = phase - 3.2 * Math.PI / 180 * Math.sin(4 * phase)
+          return { translate: .445 * width * Math.cos(angle) + 'px ' + .335 * width * Math.sin(angle) + 'px' }
+        })
+        const motion = card.animate(frames, { duration: 44000, iterations: Infinity })
+        motion.currentTime = time
+        return motion
+      })
+    })
+    const delay = cardTiming.release + cardTiming.stagger * pageCount
+    const timer = setTimeout(() => resize.observe(root), delay * 1000)
+    return () => {
+      clearTimeout(timer)
+      resize.disconnect()
+      stop()
+    }
+  }, [expanded, switching, open, previewing, reduce, folderVisible, fan, pageCount])
   const playing = folderVisible && ready && folderState === 'closed' && !switching && !reduce && !open && count > 1
 
   // Keep the old set mounted until its last card clears the flap.

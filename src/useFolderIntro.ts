@@ -44,7 +44,7 @@ const track = [
 ]
 
 function sample(step: number, path = track) {
-  const i = Math.floor(step)
+  const i = Math.min(path.length - 2, Math.floor(step))
   const t = step - i
   const a = path[Math.max(0,i-1)], b = path[i], c = path[i+1], d = path[Math.min(path.length-1,i+2)]
   return b.map((v,k) => {
@@ -110,6 +110,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       sheet.style.setProperty('--alpha', '0')
       sheet.setAttribute('data-parked', '')
     }
+    let lastReveal = -1
     let received = 0
     let last = -1
     let finished = false
@@ -127,6 +128,124 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       return offset >= distance - 1 ? 1 : Math.max(-leadIn, offset / distance)
     }
 
+    function headAt(p: number) {
+      // One moving ribbon. Match its speed at the turn and advance far
+      // enough for the last sheet to reach the folder, even after filtering.
+      const progress = clamp((p - landingStart) / landingSpan)
+      const distance = count - 1 + landingStep - bendStart
+      return speed * (Math.min(p, landingStart) + leadIn)
+        + distance * progress
+        + (speed * landingSpan - distance) * progress * (1 - progress) ** 2
+    }
+
+    function pose(step: number, head: number, copy: boolean, side: number, tucked: boolean, depth: number) {
+      const entryBlend = smooth(head / 4)
+      const portrait = clamp((height / width - .8) / 1.25)
+      const zoom = 1 + portrait * .52
+      const pathStep = copy ? step : Math.min(step, landingStep)
+      const [u,v,w,roll,turn] = sample(pathStep, copy ? track : folderTrack)
+      const entry = 1 - smooth((step - 3) / 2)
+      const pathX = (u - .5) * zoom + .5 + entry * portrait * .16
+      const pathY = v - entry * mix(.18, portrait * (v - .59) * .55, entryBlend)
+      // Only fan out at the lip of the folder. Each following sheet
+      // passes through the exact same points one step later.
+      const t = copy ? 0 : smooth((pathStep - 22.35) / 1.65)
+      // Expand to the final fan size only inside the folder.
+      const settle = copy ? 0 : smooth(pathStep - 23)
+      const scale = mix(w * width * zoom / cardWidth, tucked ? .74 : side ? .91 : 1, settle)
+      const dx = width * pathX - originX + side * .36 * cardWidth * t
+      const dy = height * pathY - originY + scale * cardHeight * .25 * (1-t)
+        + (tucked ? .58 : side ? .21 : 0) * cardHeight * t
+      const tilt = mix(roll, side * 17, t)
+      const yaw = turn * (1-t)
+      // Cross the title plane only at the off-screen turns.
+      const front = pathStep >= 9 && pathStep < 14
+      const layer = front ? 30 : 10
+      const z = !copy && pathStep >= 16 ? depth : layer + Math.round(w * 40)
+      const shade = step < 9 ? smooth((step - 2) / 2) * (1 - smooth((step - 6) / 2)) : 0
+      const entering = smooth(step / (.45 + portrait * .65))
+      return {
+        transform: `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) perspective(${perspective}px) rotate(${tilt.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg) scale(${scale.toFixed(4)})`,
+        opacity: entering * (tucked ? 1 - smooth((t - .58) / .42) : 1),
+        filter: shade ? `brightness(${1 - shade * .48})` : 'none',
+        z, corner: mix(.65, 2.4, t) + 'cqw',
+      }
+    }
+
+    // On touch screens the browser can follow the sticky section's scroll
+    // timeline directly. Keep GSAP for desktop smoothing and older browsers.
+    const native = matchMedia('(pointer: coarse)').matches &&
+      typeof ViewTimeline !== 'undefined' && 'rangeStart' in Animation.prototype &&
+      CSS.supports('animation-range: contain 0px contain 1px')
+    const timeline = native ? new ViewTimeline({ subject: scene }) : null
+    let background: Animation[] = []
+    function syncBackground() {
+      if (!timeline) return
+      background.forEach(a => a.cancel())
+      const moves = [
+        { transform: ['translate(-6%, 5%)', 'translate(2%, -5%)'] },
+        { translate: ['0 6%', '0 -6%'] },
+        { translate: ['5% -10%', '-5% 7%'] },
+      ]
+      background = skyLayers.map((layer, i) => layer.animate(moves[i], {
+        timeline, fill: 'both', rangeStart: 'contain 0px', rangeEnd: 'contain ' + distancePx + 'px',
+        easing: 'cubic-bezier(.333333,0,.666667,1)',
+      }))
+    }
+    const flights = new Map<HTMLElement, Animation>()
+    const poses = new Map<number, ReturnType<typeof pose>>()
+    const layers = new Map<HTMLElement, number>()
+    let geometry = ''
+    function clearFlights() {
+      flights.forEach(animation => animation.cancel())
+      flights.clear()
+      layers.clear()
+    }
+    // Invert the varying speed at the bend once per sampled step.
+    const offsets: number[] = []
+    const resolution = 3
+    function offsetAt(head: number) {
+      const key = Math.round(head * resolution)
+      if (offsets[key] !== undefined) return offsets[key]
+      let lo = -leadIn, hi = .965
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) / 2
+        if (headAt(mid) < head) lo = mid
+        else hi = mid
+      }
+      return offsets[key] = (hi + leadIn) / (1 + leadIn)
+    }
+    let distancePx = 0
+    function fly(sheet: HTMLElement, delay: number, copy: boolean, side: number, tucked: boolean, depth: number) {
+      const frames: Keyframe[] = []
+      const start = offsetAt(delay)
+      const span = offsetAt(delay + landingStep) - start
+      for (let i = 0; i <= landingStep * resolution; i++) {
+        const step = i / resolution
+        const head = step + delay
+        // Most points are identical across every card. Only the first
+        // few positions and the final turn depend on the individual sheet.
+        const shared = head >= 4 && step < 22.35
+        const key = copy && step > 13 ? -i : i
+        let value = shared ? poses.get(key) : undefined
+        if (!value) {
+          value = pose(step, head, copy, side, tucked, depth)
+          if (shared) poses.set(key, value)
+        }
+        const { transform, opacity, filter } = value
+        const frame: Keyframe = { offset: (offsetAt(head) - start) / span, transform }
+        if (step <= 1.34 || step >= 23) frame.opacity = copy && step === landingStep ? 0 : opacity
+        if (step === 0 || (step >= 2 && step <= 8) || step === landingStep) frame.filter = filter
+        frames.push(frame)
+      }
+      const startPx = (start * (1 + leadIn) - leadIn) * distancePx
+      const endPx = startPx + span * (1 + leadIn) * distancePx
+      flights.set(sheet, sheet.animate(frames, {
+        timeline, fill: 'both', rangeStart: 'contain ' + startPx + 'px',
+        rangeEnd: 'contain ' + endPx + 'px',
+      }))
+    }
+
     function draw(p: number, force = false) {
       if (!force && p === last) return
       if (force) settled.clear()
@@ -134,7 +253,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       // Scope animated values to their consumers, not every descendant of the scene.
       const now = performance.now()
       // Under load only the slow background parallax can skip a frame.
-      if (force || end || p <= 0 || !limited(now) || now - lastSky >= 32) {
+      if (!timeline && (force || end || p <= 0 || !limited(now) || now - lastSky >= 32)) {
         const journey = smooth(p).toFixed(4)
         for (const layer of skyLayers) layer.style.setProperty('--journey', journey)
         lastSky = now
@@ -145,29 +264,37 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
         setDone(end)
       }
       if (end) {
+        if (flights.size) clearFlights()
         last = p
         return
       }
 
       const reveal = smooth((p - .665) / (landingStart - .665))
       const hinge = reveal * (1 - smooth((p - .93) / .05))
-      scene.style.setProperty('--reveal', String(reveal))
+      if (force || reveal !== lastReveal) {
+        lastReveal = reveal
+        scene.style.setProperty('--reveal', String(reveal))
+      }
       flap.style.setProperty('--hinge', -32 * hinge + 'deg')
       caption.style.setProperty('--intro', String(1 - smooth((p - .54) / .115)))
       info.style.setProperty('--copy', String(smooth((p - .84) / .135)))
 
-      // One moving ribbon. Match its speed at the turn and advance far
-      // enough for the last sheet to reach the folder, even after filtering.
-      const progress = clamp((p - landingStart) / landingSpan)
-      const distance = count - 1 + landingStep - bendStart
-      const head = speed * (Math.min(p, landingStart) + leadIn)
-        + distance * progress
-        + (speed * landingSpan - distance) * progress * (1 - progress) ** 2
-      const entryBlend = smooth(head / 4)
-      const portrait = clamp((height / width - .8) / 1.25)
-      const zoom = 1 + portrait * .52
-      function place(sheet: HTMLElement, step: number, side = 0, tucked = false, depth = 1) {
-        const copy = sheet.classList.contains('ribbon-copy')
+      const head = headAt(p)
+      function place(sheet: HTMLElement, step: number, copy: boolean, side = 0, tucked = false, depth = 1) {
+        if (timeline) {
+          if (!flights.has(sheet)) fly(sheet, Math.round(head - step), copy, side, tucked, depth)
+          // Layer crossings happen outside the viewport. Only the lip changes radius.
+          const z = !copy && step >= 16 ? depth : step >= 9 && step < 14 ? 30 : 10
+          if (layers.get(sheet) !== z) {
+            layers.set(sheet, z)
+            sheet.style.setProperty('--depth', String(z))
+          }
+          if (!copy && (step >= 22.35 || force || last > p)) {
+            const corner = mix(.65, 2.4, smooth((step - 22.35) / 1.65)) + 'cqw'
+            if (sheet.style.getPropertyValue('--corner') !== corner) sheet.style.setProperty('--corner', corner)
+          }
+          return
+        }
         if (step <= 0 || ((copy || tucked) && step >= landingStep)) {
           hide(sheet)
           return
@@ -177,42 +304,21 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
           if (settled.has(sheet)) return
           settled.add(sheet)
         } else settled.delete(sheet)
-        const pathStep = copy ? step : Math.min(step, landingStep)
-        const [u,v,w,roll,turn] = sample(pathStep, copy ? track : folderTrack)
-        const entry = 1 - smooth((step - 3) / 2)
-        const pathX = (u - .5) * zoom + .5 + entry * portrait * .16
-        const pathY = v - entry * mix(.18, portrait * (v - .59) * .55, entryBlend)
-        // Only fan out at the lip of the folder. Each following sheet
-        // passes through the exact same points one step later.
-        const t = copy ? 0 : smooth((pathStep - 22.35) / 1.65)
-        // Expand to the final fan size only inside the folder.
-        const settle = copy ? 0 : smooth(pathStep - 23)
-        const scale = mix(w * width * zoom / cardWidth, tucked ? .74 : side ? .91 : 1, settle)
-        const dx = width * pathX - originX + side * .36 * cardWidth * t
-        const dy = height * pathY - originY + scale * cardHeight * .25 * (1-t)
-          + (tucked ? .58 : side ? .21 : 0) * cardHeight * t
-        const tilt = mix(roll, side * 17, t)
-        const yaw = turn * (1-t)
-        // Cross the title plane only at the off-screen turns.
-        const front = pathStep >= 9 && pathStep < 14
-        const layer = front ? 30 : 10
-        const z = !copy && pathStep >= 16 ? depth : layer + Math.round(w * 40)
-        const shade = step < 9 ? smooth((step - 2) / 2) * (1 - smooth((step - 6) / 2)) : 0
-        sheet.style.setProperty('--shade', shade ? `brightness(${1 - shade * .48})` : 'none')
-        sheet.style.setProperty('--flight', `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) perspective(${perspective}px) rotate(${tilt.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg) scale(${scale.toFixed(4)})`)
-        sheet.style.setProperty('--depth', String(z))
-        sheet.style.setProperty('--corner', mix(.65,2.4,t)+'cqw')
-        const entering = smooth(step / (.45 + portrait * .65))
-        sheet.style.setProperty('--alpha', String(entering * (tucked ? 1 - smooth((t - .58) / .42) : 1)))
+        const frame = pose(step, head, copy, side, tucked, depth)
+        sheet.style.setProperty('--shade', frame.filter)
+        sheet.style.setProperty('--flight', frame.transform)
+        sheet.style.setProperty('--alpha', String(frame.opacity))
+        sheet.style.setProperty('--depth', String(frame.z))
+        sheet.style.setProperty('--corner', frame.corner)
       }
-      copies.forEach((copy,i) => place(copy,head-i))
+      copies.forEach((copy,i) => place(copy, head-i, true))
       const active = selectedIndex()
       sheets.forEach((sheet, i) => {
         const position = (i - active + count) % count
         const side = position === 0 ? 0 : position === 1 ? 1 : position === count - 1 ? -1 : 0
         const tucked = position !== 0 && !side
         const order = tucked ? position - 2 : count - (side < 0 ? 3 : side ? 2 : 1)
-        place(sheet, head - copies.length - order, side, tucked, tucked ? 1 : side ? 2 : 3)
+        place(sheet, head - copies.length - order, false, side, tucked, tucked ? 1 : side ? 2 : 3)
       })
       // Trigger from actual crossings, even when the filter changes the count.
       const arrivals = Math.min(count, Math.max(0, Math.floor(head - copies.length - landingStep + 1.35)))
@@ -226,6 +332,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
     }
 
     function measure() {
+      distancePx = runway() - 1
       const box = root.getBoundingClientRect()
       const stage = pin.getBoundingClientRect()
       width = stage.width
@@ -262,6 +369,14 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       ]
       folderTrack.splice(15, folderTrack.length, ...arc.map(([u,v,w,r,a]) =>
         [.5 + (u - .5) / zoom, v, w / zoom, r, a]))
+      const bounds = [distancePx, width, height, cardWidth, cardHeight, originX, originY].map(n => n.toFixed(1)).join()
+      if (timeline && geometry !== bounds) {
+        geometry = bounds
+        poses.clear()
+        syncBackground()
+        scene.setAttribute('data-native-flight', '')
+        clearFlights()
+      }
       draw(progress(), true)
     }
 
@@ -278,7 +393,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       start: () => 'top ' + runway() * leadIn + 'px',
       end: () => 'top -=' + (runway() - 1) + 'px',
       animation: tween,
-      scrub: .24,
+      scrub: timeline ? true : .24,
       onRefresh: measure,
     })
     let initialSize = true
@@ -290,6 +405,9 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
     observer.observe(root)
     observer.observe(document.body)
     return () => {
+      clearFlights()
+      background.forEach(a => a.cancel())
+      scene.removeAttribute('data-native-flight')
       observer.disconnect()
       trigger.kill()
       tween.kill()

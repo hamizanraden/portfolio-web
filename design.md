@@ -149,3 +149,9 @@ Jeda animasi dekoratif dan orbit di luar layar. Gunakan ulang buffer audio untuk
 2. Periksa 320 × 568, 390 × 844, 667 × 375, 768 × 1024, 844 × 390, 1024 × 768, dan 1366 × 768. Bandingkan juga lebar 759/760 dan 960/961 px sebelum dan sesudah peralihan kolom.
 3. Uji bahasa EN dan ID, kedua tema, keyboard, mouse, dan sentuhan. Tarik ornamen terpanjang ke kedua tepi, lepaskan, lalu putar orientasi. Pastikan halaman tidak bergulir horizontal, tombol tetap terbaca, dan pengguna bisa menggulir dari area kosong.
 4. Jalankan `npm run build` dan perbarui panduan ini jika titik peralihan, urutan konten, atau cara interaksi berubah.
+
+### Animasi proyek dan cache
+
+Pada layar sentuh yang mendukung ViewTimeline, gunakan progres scroll untuk menggerakkan kartu dan paralaks. Pertahankan lintasan GSAP untuk browser lain dan mode tanpa gerak untuk prefers-reduced-motion. Uji scroll dua arah, halaman folder, perubahan ukuran, dan penutupan dialog.
+
+HTML dapat dipakai ulang selama 60 detik. Foto profil disimpan satu hari, pratinjau proyek serta foto mitra satu jam. Ganti nama aset saat perlu memperbaruinya segera. Pisahkan uji kunjungan dengan cache kosong dan kunjungan ulang.

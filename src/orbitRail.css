@@ -4,11 +4,11 @@ body#top{scroll-margin-top:20px}
   position:fixed;z-index:10;right:max(5px,env(safe-area-inset-right));top:50%;
   transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;
 }
-.orbit-rail::before,.orbit-rail::after{
+.orbit-rail::before,.rail-fill{
   content:"";position:absolute;inset-block:22px;width:1px;background:var(--line);
 }
-.orbit-rail::after{
-  background:var(--deep);transform-origin:top;transform:scaleY(var(--progress,0));
+.rail-fill{
+  background:var(--deep);transform-origin:top;transform:scaleY(0);pointer-events:none;
 }
 .orbit-rail a{
   display:grid;place-items:center;position:relative;z-index:1;
