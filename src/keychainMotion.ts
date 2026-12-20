@@ -8,19 +8,20 @@ export const charms = [
 const rad = Math.PI / 180
 const limit = (x: number, max: number) => Math.max(-max, Math.min(max, x))
 
-export function animateChain(svg: SVGSVGElement, reduced: boolean, jingle: (speed: number) => void) {
-  const assembly = svg.querySelector<SVGGElement>('[data-assembly]')!
+export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (speed: number) => void) {
+  const assembly = root.querySelector<HTMLDivElement>('[data-assembly]')!
+  const surfaces = root.querySelectorAll<SVGSVGElement>('.chain-charm')
   const parts = charms.map(({rest, length, bottom, halfWidth}, i) => ({
-    node: svg.querySelector<SVGGElement>('[data-part="'+i+'"]')!,
+    node: surfaces[i],
     rest: rest * rad, length, angle: rest * rad, velocity: 0,
     radius: Math.hypot(bottom,halfWidth), corner: Math.atan2(halfWidth,bottom),
   }))
   // Reserve a gutter for the shadow and keep the swinging tips clear of the copy.
   let reach = 290
-  const section = svg.closest('#profile')!
+  const section = root.closest('#profile')!
   const copy = section.querySelector('.about-copy')!
   const resize = new ResizeObserver(()=>{
-    const {width,left,right} = svg.getBoundingClientRect()
+    const {width,left,right} = root.getBoundingClientRect()
     if (!width) return
     const edge = copy.getBoundingClientRect().left
     const gap = Math.min(left,(edge >= right ? edge : document.documentElement.clientWidth)-right)
@@ -79,23 +80,29 @@ export function animateChain(svg: SVGSVGElement, reduced: boolean, jingle: (spee
     }
     if (visible && impact > 0) jingle(impact)
     impact = 0
-    assembly.setAttribute('transform', 'translate('+(250+x)+' '+(151+y)+')')
+    // Translate in the original 500 × 520 coordinate system. Round subpixel
+    // noise so stationary parts do not invalidate their styles each frame.
+    assembly.style.transform = `translate(${(100*x/500).toFixed(3)}%, ${(100*y/520).toFixed(3)}%)`
     for (const p of parts) {
       const twist = Math.cos(limit(p.velocity*.075,.52))
-      p.node.setAttribute('transform','rotate('+p.angle/rad+') scale('+twist+' 1)')
+      p.node.style.transform = 'rotate(' + p.angle.toFixed(5) + 'rad) scaleX(' + twist.toFixed(4) + ')'
     }
     if (visible && (drag || Math.hypot(x,y,vx,vy)>.05 ||
         parts.some(p=>Math.abs(p.velocity)+Math.abs(p.angle-p.rest)>.001))) {
       frame = requestAnimationFrame(render)
+    } else {
+      root.removeAttribute('data-moving')
     }
   }
   function wake() {
     if (frame || !visible) return
+    root.setAttribute('data-moving', '')
     last = performance.now()
     frame = requestAnimationFrame(render)
   }
   function point(e: PointerEvent) {
-    return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    const box = root.getBoundingClientRect()
+    return {x:(e.clientX-box.left)*500/box.width, y:(e.clientY-box.top)*520/box.height}
   }
   function down(e: PointerEvent) {
     const node = (e.target as Element).closest('[data-part]')
@@ -105,7 +112,7 @@ export function animateChain(svg: SVGSVGElement, reduced: boolean, jingle: (spee
     const angle = parts[index]?.angle ?? 0
     drag = {id:e.pointerId,index,x:pos.x-x,y:pos.y-y,angle,
       offset:angle-Math.atan2(250+x-pos.x,pos.y-151-y)}
-    svg.setPointerCapture(e.pointerId)
+    root.setPointerCapture(e.pointerId)
     wake()
   }
   function move(e: PointerEvent) {
@@ -165,7 +172,13 @@ export function animateChain(svg: SVGSVGElement, reduced: boolean, jingle: (spee
   let entered = false
   const observer = new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting
-    if (!visible) return
+    if (!visible) {
+      cancelAnimationFrame(frame)
+      frame = 0
+      impact = 0
+      root.removeAttribute('data-moving')
+      return
+    }
     if (!entered && !reduced) {
       parts.forEach((p,i)=>{p.velocity = [1.6,.9,-.8,-1.4][i]})
       impact = 2.4
@@ -173,22 +186,23 @@ export function animateChain(svg: SVGSVGElement, reduced: boolean, jingle: (spee
     entered = true
     wake()
   }, {threshold:.3})
-  observer.observe(svg)
+  observer.observe(root)
   if (!reduced) window.addEventListener('scroll',onScroll,{passive:true})
-  resize.observe(svg)
+  resize.observe(root)
   resize.observe(section)
-  svg.addEventListener('pointerdown',down)
-  svg.addEventListener('pointermove',move)
-  svg.addEventListener('lostpointercapture',release)
-  svg.addEventListener('keydown',key)
+  root.addEventListener('pointerdown',down)
+  root.addEventListener('pointermove',move)
+  root.addEventListener('lostpointercapture',release)
+  root.addEventListener('keydown',key)
   return ()=>{
     window.removeEventListener('scroll',onScroll)
     observer.disconnect()
     resize.disconnect()
+    root.removeAttribute('data-moving')
     cancelAnimationFrame(frame)
-    svg.removeEventListener('pointerdown',down)
-    svg.removeEventListener('pointermove',move)
-    svg.removeEventListener('lostpointercapture',release)
-    svg.removeEventListener('keydown',key)
+    root.removeEventListener('pointerdown',down)
+    root.removeEventListener('pointermove',move)
+    root.removeEventListener('lostpointercapture',release)
+    root.removeEventListener('keydown',key)
   }
 }

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import portrait from '../assets/profil.png'
-import skillsPortrait from '../assets/raden-skills-uniform.jpg'
+import portrait from '../assets/profile.webp'
+import skillsPortrait from '../assets/skills.webp'
 import Icon from './Icon'
 import { useCopy, type Mode } from './data'
 import { siJavascript, siPhp, siLaravel, siPython, siCplusplus, siTailwindcss } from 'simple-icons'
@@ -36,6 +36,8 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   const orbitDuration = 16000
   const turn = 2 * Math.PI
   const art = guide.parentElement!
+  const lines = art.querySelectorAll<SVGEllipseElement>('.orbit ellipse')
+  let visible = false
   let radiusX: number, radiusY: number, frame: number
   let previousTime: number | null = null
   let hovered: HTMLButtonElement | null = null
@@ -46,8 +48,10 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     const radians = state.tilt * Math.PI / 180
     const cos = Math.cos(radians)
     const sin = Math.sin(radians)
-    art.style.setProperty('--tilt', state.tilt + 'deg')
-    art.style.setProperty('--flow', String(-1000 * state.angle / turn))
+    const tilt = state.tilt.toFixed(2) + 'deg'
+    if (art.style.getPropertyValue('--tilt') !== tilt) art.style.setProperty('--tilt', tilt)
+    const flow = (-1000 * state.angle / turn).toFixed(2)
+    lines.forEach(line => { line.style.strokeDashoffset = flow })
     cards.forEach((card, index) => {
       const phase = state.angle + turn * index / cards.length
       const depth = Math.sin(phase)
@@ -72,6 +76,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     const dt = previousTime === null ? 0 : Math.min(time - previousTime, 64)
     const blend = 1 - Math.exp(-dt / 165)
     state.tilt += (path.tilt - state.tilt) * blend
+    if (Math.abs(path.tilt - state.tilt) < .01) state.tilt = path.tilt
     // Brake gently, then keep the cards close to their resting positions.
     const target = hovered ? 0 : path.direction
     state.speed += (target - state.speed) * (hovered ? 1 - Math.exp(-dt / 85) : blend)
@@ -96,7 +101,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
       state.speed = path.direction
       positionCards()
     }
-    if (!document.hidden && !reducedMotion.matches && !container.querySelector(':focus-visible')) {
+    if (visible && !document.hidden && !reducedMotion.matches && !container.querySelector(':focus-visible')) {
       frame = requestAnimationFrame(rotateCards)
     }
   }
@@ -115,6 +120,11 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   }
   const observer = new ResizeObserver(measureOrbit)
   observer.observe(guide)
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    updateMotion()
+  })
+  visibility.observe(art)
   reducedMotion.addEventListener('change', updateMotion, options)
   document.addEventListener('visibilitychange', updateMotion, options)
   measureOrbit()
@@ -122,6 +132,7 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
   return () => {
     controller.abort()
     observer.disconnect()
+    visibility.disconnect()
     cancelAnimationFrame(frame)
   }
 }

@@ -28,7 +28,7 @@ export default function Intro({ children }: { children: ReactNode }) {
         finish()
       }
     }
-    const timer = window.setTimeout(finish, 1500)
+    const timer = window.setTimeout(finish, 920)
     window.addEventListener('keydown', onKey)
     try {
       sessionStorage.setItem(seenKey, '1')
@@ -48,14 +48,14 @@ export default function Intro({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {show && (
           <motion.div className="intro" key="intro" role="region" aria-label="Raden Hamizan Rizky Kusuma portfolio"
-            exit={{ opacity: 0, y: '-8%' }} transition={{ duration: 0.36, ease: 'easeInOut' }}>
+            exit={{ opacity: 0, y: '-8%' }} transition={{ duration: 0.26, ease: 'easeInOut' }}>
             <div className="intro-mark">
               <svg viewBox="0 0 600 360" aria-hidden="true">
                 <g transform="rotate(-12 300 180)">
                   <ellipse cx="300" cy="180" rx="273" ry="125" strokeDasharray="2 6" opacity=".32" />
                   <motion.ellipse cx="300" cy="180" rx="254" ry="110"
                     initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
-                    transition={{ duration: 1.18, ease: 'easeInOut' }} />
+                    transition={{ duration: .82, ease: 'easeInOut' }} />
                   <motion.circle cx="554" cy="180" r="6" fill="currentColor"
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} />
                 </g>

@@ -29,9 +29,7 @@ button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decorati
 button{background:var(--surface);border:1px solid var(--line);border-radius:12px;transition:transform .22s,border-color .22s}
 button:enabled:hover{transform:translateY(-2px);border-color:var(--accent)}
 svg:where(:not(.project-art, .project-art *)){width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-header,.logo,.tools,button,i,.actions{display:flex;align-items:center}
-header{position:absolute;inset-inline:var(--hero-inset);z-index:4}
-header{top:4vh;justify-content:space-between}
+.logo,.tools,button,i,.actions{display:flex;align-items:center}
 .logo{font-size:1.45em;letter-spacing:-1px}
 .logo b{background:var(--ink);color:var(--bg);border-radius:10px;font:bold 21px monospace;padding:6px 9px 11px;margin-right:10px;letter-spacing:-2px}
 .logo span{color:var(--deep)}
@@ -77,7 +75,7 @@ i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none
  content:"";
  position:absolute;inset:0;
  pointer-events:none;
- mask:url(assets/profil.png) center bottom/contain no-repeat;
+ mask:url(assets/profile.webp) center bottom/contain no-repeat;
  background:linear-gradient(to bottom,#21202666 3%,#21202638 8%,transparent 14%);
 }
 .dark .portrait::after{
@@ -118,7 +116,7 @@ i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none
 }
 .orbit{width:68%;height:26%;top:56%;transform:translate(-50%,-50%) rotate(var(--tilt,-12deg));color:#a4999ba3;pointer-events:none}
 .orbit svg{display:block;width:100%;height:100%;overflow:visible}
-.orbit ellipse{vector-effect:non-scaling-stroke;stroke-width:1.2;stroke-dasharray:10 15;stroke-dashoffset:var(--flow,0)}
+.orbit ellipse{vector-effect:non-scaling-stroke;stroke-width:1.2;stroke-dasharray:10 15}
 #stage[data-mode="profile"] .orbit{width:70%;height:23%}
 /* Split before rotation at the same depth boundary used by positionCards. */
 .orbit-back{clip-path:inset(-3px -3px 50%)}
@@ -160,12 +158,11 @@ article section{padding:10px 16px;margin-top:12px;border:1px solid var(--line);b
 article section h3{margin:0}
 article small,article a{color:var(--deep)}
 @media(max-height:800px) and (min-width:961px){
-header{top:22px}.hero{min-height:max(720px,100svh)}
+.hero{min-height:max(720px,100svh)}
 }
 @media(max-width:1150px){#cards button{font-size:.8em}}
 @media(max-width:960px){
-header{position:static;margin:20px var(--hero-inset)}
-.hero{display:flex;flex-direction:column;min-height:0}
+.hero{display:flex;flex-direction:column;min-height:0;padding-top:82px}
 .profile{width:100%;padding:4px 0 0}
 #stage{width:min(100%,540px);margin-top:16px;height:min(112vw,610px);align-self:center;margin-top:0}
 .art{height:100%}.portrait{height:94%}.halo{top:28%;width:57%}
@@ -289,7 +286,6 @@ main{isolation:isolate}
 .dark .hero-waves{stroke:#c68995;stroke-opacity:.19}
 .wave-light{
   stroke-opacity:.72;stroke-width:1.6;stroke-dasharray:9 91;
-  filter:drop-shadow(0 0 4px #b2aeb6);
 }
 @media(max-width:960px){
   .hero-waves{width:120%;height:44%}
@@ -299,7 +295,7 @@ main{isolation:isolate}
 @media(prefers-reduced-motion:no-preference){
   .hero-waves{animation:wave-sway 6s ease-in-out infinite alternate}
   .lower-waves{animation-direction:alternate-reverse}
-  .wave-light{animation:wave-travel 5s linear infinite}
+  .wave-light{animation:wave-travel 5s steps(120) infinite}
   .wave-light:last-child{animation-delay:-2.4s;animation-duration:7s}
   .lower-waves .wave-light{animation-direction:reverse}
   .hero-glow{animation:glow-drift 8s ease-in-out infinite alternate}
@@ -329,4 +325,11 @@ main{isolation:isolate}
     box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent),0 8px 24px #9f465728;
   }
   #cards button:hover::after{content:"";position:absolute;inset:-9px;border-radius:inherit}
+}
+
+/* Stop decorative timelines outside the viewport without resetting their phase. */
+[data-offscreen], [data-offscreen] *, [data-offscreen]::before,
+[data-offscreen] *::before, [data-offscreen] *::after{animation-play-state:paused!important}
+@media(max-width:759px){
+  .wave-light{animation:none;stroke-opacity:.38}
 }

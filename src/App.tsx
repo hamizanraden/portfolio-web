@@ -4,7 +4,7 @@ import PartnerGallery from './PartnerGallery'
 import { gsap } from './pageTransitions'
 import { motion, useReducedMotion } from 'motion/react'
 import ProfileSection from './ProfileSection'
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import { Dialog } from './ui/Dialog'
 import type { Language, Mode } from './data'
@@ -14,14 +14,53 @@ import { landingStart } from './useFolderIntro'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
 import OrbitRail from './OrbitRail'
+import './navigation.css'
 
 const number = (n: number) => String(n).padStart(2, '0')
 const jakartaTime = () => new Date().toLocaleTimeString('en-GB', {
   timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
 })
 
-function Header({ language, onLanguage }: {language: Language, onLanguage: (value: Language) => void}) {
+function Header({ language, onLanguage, onProjects }: {
+  language: Language
+  onLanguage: (value: Language) => void
+  onProjects: (event: MouseEvent<HTMLAnchorElement>) => void
+}) {
   const copy = useCopy()
+  const [active, setActive] = useState(0)
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const reduce = useReducedMotion()
+  const links = [
+    ['top', copy.home], ['profile', copy.rail.profile], ['projects', copy.rail.projects],
+    ['partners', copy.rail.partners], ['contact', copy.contact],
+  ]
+  useEffect(() => {
+    const update = () => header.current?.classList.toggle('is-scrolled', window.scrollY > 12)
+    update()
+    window.addEventListener('scroll', update, {passive:true})
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    const options = {signal:controller.signal}
+    const close = () => setOpen(false)
+    const outside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) close()
+    }
+    document.addEventListener('pointerdown', outside, options)
+    document.addEventListener('focusin', outside, options)
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        close()
+        toggle.current?.focus()
+      }
+    }, options)
+    window.matchMedia('(max-width: 960px)').addEventListener('change', close, options)
+    return () => controller.abort()
+  }, [open])
   const [dark, setDark] = useState(true)
   const [time, setTime] = useState(jakartaTime)
   useEffect(() => {
@@ -33,26 +72,48 @@ function Header({ language, onLanguage }: {language: Language, onLanguage: (valu
   }, [dark])
 
   return (
-    <header>
-      <div className="brand-links">
-        <a href="#top" className="logo"><b>&gt;_</b>RADEN<span>.DEV</span></a>
-        <a className="page-link" href="#profile">{copy.aboutLink}<ArrowDown /></a>
-      </div>
-      <div className="tools">
-        <time>{time} WIB</time>
-        <div className="languages" role="group" aria-label={copy.language}>
-          {(['en', 'id'] as const).map(code => (
-            <button key={code} lang={code} aria-pressed={language === code}
-              aria-label={code === 'en' ? 'English' : 'Bahasa Indonesia'}
-              onClick={() => onLanguage(code)}>{code.toUpperCase()}</button>
-          ))}
+    <>
+      <header className="site-header" ref={header}>
+        <div className="nav-inner">
+          <a href="#top" className="logo" aria-label="RADEN.DEV" onClick={() => setOpen(false)}>
+            <b aria-hidden="true">&gt;_</b>RADEN<span>.DEV</span>
+          </a>
+          <button className="menu-toggle" ref={toggle} aria-controls="main-links" aria-expanded={open}
+            aria-label={open ? copy.close : copy.navigation} onClick={() => setOpen(!open)}>
+            {open ? <X/> : <Menu/>}
+          </button>
+          <nav id="main-links" aria-label={copy.navigation} data-open={open}>
+            {links.map(([id, label], index) => (
+              <a key={id} href={id === 'projects' ? '#project-folder' : '#' + id}
+                aria-current={active === index ? 'location' : undefined}
+                onClick={event => {
+                  setOpen(false)
+                  if (id === 'projects') onProjects(event)
+                }}>
+                {active === index && <motion.span className="nav-indicator" layoutId="nav-indicator"
+                  transition={reduce ? {duration:0} : {type:'spring', stiffness:420, damping:37}} />}
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="tools">
+            <time>{time} WIB</time>
+            <div className="languages" role="group" aria-label={copy.language}>
+              {(['en', 'id'] as const).map(code => (
+                <button key={code} lang={code} aria-pressed={language === code}
+                  aria-label={code === 'en' ? 'English' : 'Bahasa Indonesia'}
+                  onClick={() => onLanguage(code)}>{code.toUpperCase()}</button>
+              ))}
+            </div>
+            <button id="theme" aria-label={dark ? copy.light : copy.dark}
+              onClick={() => setDark(!dark)}>
+              <Icon name={dark ? 'sun' : 'moon'} />
+            </button>
+          </div>
         </div>
-        <button id="theme" aria-label={dark ? copy.light : copy.dark}
-          onClick={() => setDark(!dark)}>
-          <Icon name={dark ? 'sun' : 'moon'} />
-        </button>
-      </div>
-    </header>
+      </header>
+      <OrbitRail links={links} active={active} onChange={setActive} />
+    </>
   )
 }
 
@@ -111,8 +172,8 @@ export default function App() {
     event.preventDefault()
     stopScroll.current?.()
     const hash = event.currentTarget.hash
-    const finish = () => {
-      projects.scrollIntoView({ block: 'end', behavior: 'instant' })
+    const finish = (behavior: ScrollBehavior = 'instant') => {
+      projects.scrollIntoView({ block: 'end', behavior })
       projects.focus({ preventScroll: true })
       if (location.hash !== hash) history.pushState(null, '', hash)
     }
@@ -126,6 +187,10 @@ export default function App() {
     // Reserve a single beat for the whole stack.
     const runway = projects.offsetHeight - window.innerHeight
     const remaining = end - start
+    if (remaining <= 0) {
+      events.abort()
+      return finish('smooth')
+    }
     const landingDistance = Math.max(1, runway * (1 - landingStart))
     const approach = Math.max(0, remaining - landingDistance)
     const landingTime = 1.32
@@ -179,8 +244,7 @@ export default function App() {
 
   return (
     <CopyContext.Provider value={copy}>
-      <Header language={language} onLanguage={setLanguage} />
-      <OrbitRail />
+      <Header language={language} onLanguage={setLanguage} onProjects={scrollToFolder} />
       <main>
       <section className="hero" ref={hero}>
         <div className="hero-atmosphere" aria-hidden="true">

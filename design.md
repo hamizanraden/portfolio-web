@@ -8,7 +8,9 @@ Header dan konten Beranda mengikuti lebar Profil melalui `--profile-width` di `s
 
 - **Desktop mulai 961 px** — Gunakan lebar 86% hingga 1220 px dengan margin seimbang. Kolom kiri 44% memuat identitas, deskripsi, tombol detail dan kontak. Sisakan jarak 4% sebelum area foto dan orbit selebar 52%.
 - **HP dan tablet** — Susun informasi, tombol aksi, lalu foto. Pertahankan urutan fokus yang sama. Beri ruang teks yang cukup agar perpindahan mode tidak menggeser tombol atau foto.
-- **Header** — Logo RADEN.DEV di kiri, jam WIB, pilihan EN / ID dan tombol tema di kanan. Sembunyikan jam pada layar hingga 540 px agar tombol tetap mudah dijangkau.
+Header tetap di atas dan mengecil saat digulir. Logo RADEN.DEV di kiri, navigasi lima bagian di tengah, jam WIB, EN / ID dan tema di kanan. Sembunyikan jam pada lebar hingga 540 px dan 961–1130 px. Indikator burgundy mengikuti bagian aktif di Orbit Rail. Tautan Proyek menuju folder dengan animasi gulir yang sama seperti tombol My Project.
+
+Pada lebar hingga 960 px, tampilkan menu tarik turun yang dapat ditutup lewat Escape, klik di luar, atau pemilihan tautan. Bahasa dan tema tetap terlihat. Hormati preferensi gerakan terbatas.
 - **Bahasa** — Mulai dengan bahasa Inggris dan tema gelap setiap halaman dimuat. Pergantian bahasa mempertahankan tema dan karakter aktif. Nama proyek dan institusi tetap dalam bahasa aslinya. Simpan terjemahan di `src/data.ts`.
 - **Foto** — Pertahankan warna alami wajah dan tangan. Redam sorotan di rambut About. Untuk Skills, pasangkan JPG asli dengan masker SVG yang mengikuti siluet foto dan sesuaikan kontras seragam lewat CSS. Bandingkan keduanya di tema gelap dan terang. Halo tipis membingkai kepala. Kartu melintasi area badan.
 - **Konten** — Simpan rincian di dialog. Tampilkan About dan Skills. Orbit About menampilkan empat minat Raden yaitu pengembangan web full-stack, mobile, AI, dan UI/UX. Navigasi orbit cukup melalui kartu dan keyboard.
@@ -49,7 +51,7 @@ Gunakan kursor Pixel pada perangkat dengan penunjuk presisi dan dukungan hover. 
 
 Untuk melihat ulang intro selama pengembangan, buka `/?intro=1`.
 
-Intro tampil sekali per sesi tab. Garis orbit abu-abu terbentuk di sekeliling logo RADEN.DEV selama 1,5 detik lalu memudar ke beranda selama 360 ms. Foto dimuat sejak awal. Tombol Skip intro, Enter, dan Escape melewati animasi. Tautan langsung ke bagian tertentu serta pengaturan gerakan terbatas membuka konten langsung.
+Intro tampil sekali per sesi tab. Garis orbit abu-abu terbentuk di sekeliling logo RADEN.DEV selama 820 ms. Pada 920 ms, intro mulai memudar ke beranda selama 260 ms. Foto dimuat sejak awal. Tombol Skip intro, Enter, dan Escape melewati animasi. Tautan langsung ke bagian tertentu serta pengaturan gerakan terbatas membuka konten langsung.
 
 | Pemicu | Respons | Durasi |
 | --- | --- | --- |
@@ -120,6 +122,14 @@ Saat bagian terlihat, munculkan elemen bertahap dengan selisih 65 ms. Saat prati
 Tombol Contact di beranda dan titik terakhir Orbit Rail menuju `#contact` setelah Proyek Mitra. Tempatkan lencana terminal berputar di kiri dan judul dua baris dengan ajakan mengirim email di kanan. Gunakan Space Grotesk miring berwarna burgundy untuk baris kedua. Di bawah garis pemisah, pasangkan panel identitas dan navigasi dengan panel sosial dan email. Pada lebar hingga 720 piksel, susun panel secara vertikal dengan kontak lebih dulu. Gunakan teks EN dan ID serta warna tema aktif. Matikan animasi masuk saat pengguna memilih gerakan terbatas.
 
 Tautan `mailto:` dan tombol salin menggunakan alamat yang sama dari `src/data.ts`. Tampilkan konfirmasi singkat setelah menyalin. Jika browser menolak akses, seleksi alamat untuk disalin manual. Pertahankan target sentuh 44 piksel dan sembunyikan ikon amplop di bawah 390 piksel. Letakkan ikon GitHub, LinkedIn, dan Instagram di atas email. Saat hover atau fokus keyboard, tampilkan nama platform dan aksen burgundy. Batasi gerakan saat pengguna memilih gerakan terbatas. Letakkan tautan kembali ke atas sejajar dengan lokasi di atas kedua panel.
+
+## Performa
+
+Gunakan WebP untuk foto utama, foto Skills, dan gambar kecil gantungan kunci. Pertahankan rasio foto agar mask tetap sejajar. Hanya foto utama yang perlu preload. Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
+
+Pertahankan gantungan pada bidang 500 × 520. Pisahkan pengait dan tiap ornamen ke lapisan SVG sendiri dengan poros di (250, 151). Gerakkan lapisan lewat transformasi CSS dan aktifkan `will-change` hanya selama bergerak. Hentikan simulasi ketika diam atau keluar dari layar.
+
+Jeda animasi dekoratif dan orbit di luar layar. Gunakan ulang buffer audio untuk efek berulang. Uji build produksi dengan cache kosong, periksa transfer awal dan amati beban browser saat diam di Kontak serta saat menggulir Profil dan Proyek.
 
 ## Panduan untuk perubahan berikutnya
 

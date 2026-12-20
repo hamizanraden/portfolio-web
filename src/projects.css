@@ -274,6 +274,13 @@
 
 /* Motion handles the fan poses. Individual translate moves each card
    around the same center without rotating its artwork. */
+/* Per-card values never affect preview descendants. */
+@property --flight {syntax:"*";inherits:false}
+@property --depth {syntax:"*";inherits:false}
+@property --corner {syntax:"*";inherits:false}
+@property --alpha {syntax:"*";inherits:false}
+@property --shade {syntax:"*";inherits:false}
+
 @property --folder-angle {
   syntax:"<angle>";
   inherits:true;

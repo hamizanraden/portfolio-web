@@ -1,11 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useCopy } from './data'
 import './orbitRail.css'
 
-export default function OrbitRail() {
-  const { home, rail, contact } = useCopy()
+export default function OrbitRail({ links, active, onChange }: { links: string[][], active: number, onChange: (index: number) => void }) {
+  const { rail } = useCopy()
   const nav = useRef<HTMLElement>(null)
-  const [active, setActive] = useState(0)
 
   useLayoutEffect(() => {
     const track = nav.current!
@@ -23,7 +22,7 @@ export default function OrbitRail() {
       }, 0)
       track.style.setProperty('--progress', String(position / stops.length))
       // Keep Projects active through its long pinned animation.
-      setActive(y >= stops[3] - window.innerHeight * .45 ? 4 : y >= stops[2] - window.innerHeight * .45 ? 3 : Math.min(2, Math.round(position)))
+      onChange(y >= stops[3] - window.innerHeight * .45 ? 4 : y >= stops[2] - window.innerHeight * .45 ? 3 : Math.min(2, Math.round(position)))
     }
 
     function measure() {
@@ -46,11 +45,11 @@ export default function OrbitRail() {
       window.removeEventListener('resize', measure)
       window.removeEventListener('scroll', update)
     }
-  }, [])
+  }, [onChange])
 
   return (
     <nav className="orbit-rail" ref={nav} aria-label={rail.label}>
-      {[['top', home], ['profile', rail.profile], ['projects', rail.projects], ['partners', rail.partners], ['contact', contact]].map(([id, label], i) => (
+      {links.map(([id, label], i) => (
         <a key={id} href={'#' + id} aria-label={label} aria-current={active === i ? 'location' : undefined}>
           <span>{label}</span>
         </a>

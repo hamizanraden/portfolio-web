@@ -1,5 +1,6 @@
 // Short, inharmonic resonances with a noisy attack, like metal on metal.
-function strike(context: AudioContext, pitch: number) {
+const pitches = [.76, .92, 1.08, 1.26]
+function strike(context: AudioContext) {
   const rate = context.sampleRate
   const buffer = context.createBuffer(1, Math.ceil(rate * .22), rate)
   const samples = buffer.getChannelData(0)
@@ -11,7 +12,7 @@ function strike(context: AudioContext, pitch: number) {
     const t = i / rate
     let value = (Math.random() - .5) * .85 * Math.exp(-t / .003)
     for (const [hz, amplitude, decay] of modes) {
-      value += amplitude * Math.sin(2 * Math.PI * hz * pitch * t) * Math.exp(-t / decay)
+      value += amplitude * Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / decay)
     }
     samples[i] = value * Math.min(1, t / .0005)
   }
@@ -20,7 +21,7 @@ function strike(context: AudioContext, pitch: number) {
 
 export function createKeychainSound() {
   let context: AudioContext | undefined
-  let samples: AudioBuffer[] = []
+  let sample: AudioBuffer | undefined
   let nextHit = 0
   let muted = false
   let pending: { speed: number; time: number } | undefined
@@ -36,7 +37,6 @@ export function createKeychainSound() {
         // Never replay an old swing after a delayed autoplay permission.
         if (performance.now() - hit.time < 250) play(hit.speed)
       }
-      samples = [.76, .92, 1.08, 1.26].map(pitch => strike(context!, pitch))
     }
     if (context.state === 'suspended') void context.resume().catch(() => {})
   }
@@ -45,7 +45,7 @@ export function createKeychainSound() {
     if (context) context.onstatechange = null
     void context?.close()
     context = undefined
-    samples = []
+    sample = undefined
     nextHit = 0
   }
   function play(speed: number) {
@@ -61,12 +61,14 @@ export function createKeychainSound() {
     if (now < nextHit) return
     const strength = Math.min(1, speed / 5)
     nextHit = now + .21 - strength * .1
-    const start = Math.floor(Math.random() * samples.length)
+    // Synthesize once on the first audible hit, then vary the pitch at playback.
+    sample ??= strike(context)
+    const start = Math.floor(Math.random() * pitches.length)
     const count = strength > .65 ? 3 : strength > .3 ? 2 : 1
     for (let i = 0; i < count; i++) {
       const source = context.createBufferSource()
-      source.buffer = samples[(start+i) % samples.length]
-      source.playbackRate.value = .94 + Math.random() * .12
+      source.buffer = sample
+      source.playbackRate.value = pitches[(start+i) % pitches.length] * (.94 + Math.random() * .12)
       const gain = context.createGain()
       gain.gain.value = .16 * strength * Math.pow(.66, i)
       source.connect(gain).connect(context.destination)

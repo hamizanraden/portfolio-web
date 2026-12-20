@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { useCopy } from './data'
 import ProjectDialog from './ProjectDialog'
@@ -48,6 +48,9 @@ export default function Projects({ muted }: { muted: boolean }) {
   const paginate = expanded && pages > 1
   const current = projects[index]
   const { section, fan, ready } = useFolderIntro(index, filter, !!reduce, sound)
+  // Keep the card boxes measurable for ScrollTrigger, but load previews just before entry.
+  const loadArt = useInView(section, { once: true, margin: '0px 0px 520px 0px' })
+  const folderVisible = useInView(fan)
   useEffect(() => {
     const media = matchMedia(mobileFolder)
     function resize() {
@@ -110,7 +113,7 @@ export default function Projects({ muted }: { muted: boolean }) {
     })
     return () => { ramp.kill() }
   }, [expanded, previewing, open, reduce, fan])
-  const playing = ready && folderState === 'closed' && !switching && !reduce && !open && count > 1
+  const playing = folderVisible && ready && folderState === 'closed' && !switching && !reduce && !open && count > 1
 
   // Keep the old set mounted until its last card clears the flap.
   // Further clicks during the descent only change the destination.
@@ -296,7 +299,7 @@ export default function Projects({ muted }: { muted: boolean }) {
           const project = projects[n]
           return <div key={i} className="work-sheet ribbon-copy" aria-hidden="true">
             <span><b>{project.name}</b><small>{number(n+1)}</small></span>
-            <ProjectArt preview={project.preview}/>
+            {loadArt && <ProjectArt preview={project.preview} thumbnail/>}
           </div>
         })}
         {projects.map((project,i)=>{
@@ -355,7 +358,7 @@ export default function Projects({ muted }: { muted: boolean }) {
             }}
             onClick={e=>view(e.currentTarget,i)}>
             <span><b>{project.name}</b><small>{number(i+1)}</small></span>
-            <ProjectArt preview={project.preview}/>
+            {loadArt && <ProjectArt preview={project.preview} thumbnail/>}
           </motion.button>
         })}
         <button className="work-cover" aria-label={expanded ? folder.collapse : folder.expand}

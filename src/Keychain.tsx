@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { animateChain, charms } from './keychainMotion'
 import { useCopy } from './data'
-import portrait from '../assets/profil.png'
+import portrait from '../assets/keychain.webp'
 
 const chrome = 'url(#kc-metal)'
 const ruby = 'url(#kc-ruby)'
@@ -23,7 +23,7 @@ function Materials() {
       <stop stopColor="#34343b"/><stop offset=".45" stopColor="#1b1b20"/><stop offset="1" stopColor="#101013"/>
     </linearGradient>
     <clipPath id="kc-photo"><rect x="-52" y="125" width="104" height="107" rx="5"/></clipPath>
-    <filter id="kc-shadow" x="-55%" y="-35%" width="210%" height="180%">
+    <filter id="kc-shadow" x="-28%" y="-18%" width="156%" height="140%">
       <feDropShadow dx="3" dy="7" stdDeviation="5" floodOpacity=".42"/>
     </filter>
   </defs>
@@ -103,26 +103,32 @@ function OrbitCoin() {
 }
 
 export default function Keychain({ jingle }: { jingle: (speed: number) => void }) {
-  const ref = useRef<SVGSVGElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
   const {about, photo} = useCopy()
   useEffect(()=>animateChain(ref.current!, !!reduce, jingle),[reduce, jingle])
   const labels = [ 'RH', 'Raden.dev', photo, '</>' ]
-  return <svg className="chain-art" ref={ref} viewBox="0 0 500 520" role="group" aria-label={about.drag} fontFamily="Space">
-    <Materials/>
-    <g data-assembly="" transform="translate(250 151)">
-      <g tabIndex={0} role="button" aria-label={about.drag} data-part="-1"><Clasp/></g>
+  return <div className="chain-art" ref={ref} role="group" aria-label={about.drag}>
+    <div data-assembly="">
+      <svg className="chain-clasp" viewBox="0 0 500 520">
+        <Materials/>
+        <g transform="translate(250 151)" tabIndex={0} role="button" aria-label={about.drag} data-part="-1"><Clasp/></g>
+      </svg>
+      {/* Each charm has a small independent surface, pivoting at the clasp. */}
       {[OrbitCoin,Ribbon,Badge,Code].map((Tag,i)=>
-        <g key={i} data-part={i} tabIndex={0} role="button" aria-label={labels[i]} transform={'rotate('+charms[i].rest+')'}>
-          <g filter="url(#kc-shadow)">
-            <Tag/>
-            <circle cy="82" r="10" fill="#29272c" stroke={chrome} strokeWidth="5"/>
+        <svg key={i} className="chain-charm" viewBox="-115 0 230 380"
+          style={{transform:'rotate('+charms[i].rest+'deg)'}}>
+          <g data-part={i} tabIndex={0} role="button" aria-label={labels[i]}>
+            <g filter="url(#kc-shadow)">
+              <Tag/>
+              <circle cy="82" r="10" fill="#29272c" stroke={chrome} strokeWidth="5"/>
+            </g>
+            <ellipse cy="55" rx="8" ry="30" stroke="#343138" strokeWidth="6"/>
+            <ellipse cy="55" rx="8" ry="30" stroke={chrome} strokeWidth="4"/>
+            <ellipse cy="55" rx="8" ry="30" stroke="transparent" strokeWidth="16"/>
           </g>
-          <ellipse cy="55" rx="8" ry="30" stroke="#343138" strokeWidth="6"/>
-          <ellipse cy="55" rx="8" ry="30" stroke={chrome} strokeWidth="4"/>
-          <ellipse cy="55" rx="8" ry="30" stroke="transparent" strokeWidth="16"/>
-        </g>
+        </svg>
       )}
-    </g>
-  </svg>
+    </div>
+  </div>
 }

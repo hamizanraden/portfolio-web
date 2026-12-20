@@ -173,7 +173,7 @@ const en = {
   },
   modes: englishModes, projects: projectList('en'), title: 'Portfolio',
   language: 'Language', light: 'Switch to light mode', dark: 'Switch to dark mode',
-  aboutLink: 'About', more: 'View Details',
+  navigation: 'Main menu', more: 'View Details',
   folder: { collapse: 'Close project folder', expand: 'Open project folder', all: 'All', filter: 'Filter projects', enableSound: 'Scroll with ↓ to enable sound', touchSound: 'Tap anywhere for sound', scroll: 'Scroll to explore', view: 'View Project', cover: 'App preview', source: 'View on GitHub', simulation: 'Simulation', stack: 'Tech stack' },
   projectTitle: 'My Projects', contact: 'Contact', close: 'Close',
   reach: {
@@ -199,7 +199,7 @@ const id: typeof en = {
   },
   modes: indonesianModes, projects: projectList('id'), title: 'Portofolio',
   language: 'Bahasa', light: 'Aktifkan tema terang', dark: 'Aktifkan tema gelap',
-  aboutLink: 'Profil', more: 'Lihat Detail',
+  navigation: 'Menu utama', more: 'Lihat Detail',
   folder: { collapse: 'Tutup folder proyek', expand: 'Buka folder proyek', all: 'Semua', filter: 'Filter proyek', enableSound: 'Gulir dengan ↓ untuk suara', touchSound: 'Ketuk layar untuk suara', scroll: 'Gulir untuk menjelajah', view: 'Lihat Proyek', cover: 'Pratinjau aplikasi', source: 'Lihat di GitHub', simulation: 'Simulasi', stack: 'Teknologi' },
   projectTitle: 'Proyek Saya', contact: 'Kontak', close: 'Tutup',
   reach: {

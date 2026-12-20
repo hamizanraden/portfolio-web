@@ -4,6 +4,7 @@ type FolderAction = 'turn' | 'open' | 'close' | 'hoverCard' | 'slide' | 'land'
 
 export function useFolderSound(muted: boolean) {
   const audio = useRef<AudioContext | null>(null)
+  const noise = useRef(new Map<number, AudioBuffer>())
   const folderMix = useRef<GainNode | null>(null)
   const nextSlide = useRef(0)
   const nextHover = useRef(0)
@@ -53,6 +54,7 @@ export function useFolderSound(muted: boolean) {
       void audio.current?.close()
       audio.current = null
       folderMix.current = null
+      noise.current.clear()
       pending.current = null
       nextHover.current = 0
     }
@@ -77,11 +79,16 @@ export function useFolderSound(muted: boolean) {
 
   function rustle(ctx: AudioContext, output: AudioNode, start: number, duration: number,
     from: number, to: number, level: number) {
-    const buffer = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    for (let i = 0; i < data.length; i++) {
-      const t = i / data.length
-      data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) ** 2
+    // Reuse the noise envelope for repeated cards. Each tap still has its own filter.
+    const length = Math.ceil(duration * ctx.sampleRate)
+    let buffer = noise.current.get(length)
+    if (!buffer) {
+      buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+      const data = buffer.getChannelData(0)
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / length) ** 2
+      }
+      if (noise.current.size < 16) noise.current.set(length, buffer)
     }
     const paper = ctx.createBufferSource()
     paper.buffer = buffer
