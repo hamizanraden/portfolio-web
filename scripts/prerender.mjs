@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
 
-// Reuse the actual hero components. Only the interactive sections load in the browser.
+// Render both sides of the first scroll transition before the deferred bundle loads.
 const vite = await createServer({
   configFile: false, appType: 'custom', esbuild: { jsx: 'automatic' },
   server: { middlewareMode: true, hmr: false, watch: null },
@@ -12,10 +12,13 @@ const vite = await createServer({
 try {
   const { default: App } = await vite.ssrLoadModule('/src/App.tsx')
   const html = await readFile('dist/index.html', 'utf8')
-  const portrait = (await readdir('dist/assets')).find(file => /^profile-.*\.webp$/.test(file))
+  const assets = await readdir('dist/assets')
+  const keychain = assets.find(file => /^keychain-.*\.webp$/.test(file))
+  const portrait = assets.find(file => /^profile-.*\.webp$/.test(file))
   const root = '<div id="root"></div>'
-  if (!portrait || !html.includes(root)) throw new Error('Missing portrait or React root')
+  if (!keychain || !portrait || !html.includes(root)) throw new Error('Missing portrait or React root')
   const markup = renderToString(createElement(App))
+    .replaceAll('/assets/keychain.webp', './assets/' + keychain)
     .replaceAll('/assets/profile.webp', './assets/' + portrait)
     .replaceAll('/portraits/', './portraits/')
   // Ship the hero styles with the HTML to avoid a render-blocking round trip.

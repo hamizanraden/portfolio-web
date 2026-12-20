@@ -1,5 +1,5 @@
-import { lazy, memo, Suspense, useRef, useState } from 'react'
-import ProfileSection from './ProfileSection'
+import { lazy, memo, Suspense, useRef } from 'react'
+import { usePageTransitions } from './pageTransitions'
 import Projects from './Projects'
 import { useInView } from 'motion/react'
 import './partners.css'
@@ -19,12 +19,10 @@ function Partners() {
   </section>
 }
 
-export const Sections = memo(function Sections() {
-  const [muted, setMuted] = useState(false)
-  const toggleSound = () => setMuted(value => !value)
+export const Sections = memo(function Sections({ muted }: { muted: boolean }) {
+  usePageTransitions()
   return (
     <>
-      <ProfileSection muted={muted} toggleSound={toggleSound} />
       <div className="section-blend" aria-hidden="true">
         <div className="blend-field project-bridge">
           <div className="hero-dust" />

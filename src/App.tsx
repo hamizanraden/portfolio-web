@@ -2,10 +2,11 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import type { Language, Mode } from './data'
-import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { translations, CopyContext, useCopy } from './data'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
+import ProfileSection from './ProfileSection'
 import OrbitRail from './OrbitRail'
 import './navigation.css'
 
@@ -134,6 +135,8 @@ function Details({ mode }: {mode: Mode}) {
 }
 
 export default function App() {
+  const [muted, setMuted] = useState(false)
+  const toggleSound = useCallback(() => setMuted(value => !value), [])
   const [sections, setSections] = useState<typeof import('./Sections')>()
   const [loadFailed, setLoadFailed] = useState(false)
   const pendingFolder = useRef(false)
@@ -212,8 +215,6 @@ export default function App() {
     if (pendingFolder.current) {
       pendingFolder.current = false
       startFolderScroll(sections)
-    } else if (location.hash === '#profile') {
-      document.getElementById('profile')?.scrollIntoView({behavior:'instant'})
     }
   }, [sections])
 
@@ -349,13 +350,14 @@ export default function App() {
           </svg>
         </div>
       </div>
-      {sections ? <sections.Sections/> : loadFailed ? (
+      <ProfileSection muted={muted} toggleSound={toggleSound} />
+      {sections ? <sections.Sections muted={muted} /> : loadFailed ? (
         <button className="primary" onClick={() => location.reload()}>
           {language === 'id' ? 'Muat ulang halaman' : 'Reload page'}
         </button>
       ) : (
         <>
-          {['profile','projects','partners','contact'].map(id =>
+          {['projects','partners','contact'].map(id =>
             <section className="pending-section" aria-busy="true" id={id} key={id}/>
           )}
         </>

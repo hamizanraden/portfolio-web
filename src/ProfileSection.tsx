@@ -4,8 +4,7 @@ import {
   siLaravel, siLeaflet, siMysql, siPhp, siPlotly, siPython, siReact,
   siStreamlit, siTailwindcss, siTypescript, siVite,
 } from 'simple-icons'
-import { useEffect, useState } from 'react'
-import { usePageTransitions } from './pageTransitions'
+import { memo, useEffect, useState } from 'react'
 import { useCopy } from './data'
 import Keychain from './Keychain'
 import { createKeychainSound } from './keychainSound'
@@ -25,9 +24,8 @@ type ProfileProps = {
   toggleSound: () => void
 }
 
-export default function ProfileSection({ muted, toggleSound }: ProfileProps) {
+export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps) {
   const { about, modes } = useCopy()
-  usePageTransitions()
   const [sound] = useState(createKeychainSound)
   useEffect(() => {
     sound.setMuted(muted)
@@ -76,4 +74,4 @@ export default function ProfileSection({ muted, toggleSound }: ProfileProps) {
       </section>
     </section>
   )
-}
+})

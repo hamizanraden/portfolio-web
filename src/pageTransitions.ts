@@ -30,15 +30,17 @@ export function usePageTransitions() {
         .to('.hero .profile', { y: compact ? 14 : 52, opacity: .15 }, 0)
         .to('#stage', { y: compact ? 16 : 80, scale: compact ? 1 : 1.055, opacity: 0, duration: .55 }, .45)
 
-      // Reveal each group in its own viewport range on stacked layouts.
-      gsap.from('.keychain', {
-        y: 46, scale: .94, opacity: .15, ease: 'power2.out',
-        scrollTrigger: { trigger: '#profile', start: 'top bottom', end: 'top 32%', scrub: .24 },
-      })
-      gsap.from('.about-copy > *', {
-        y: 36, opacity: 0, stagger: .075, duration: .65, ease: 'power2.out',
-        scrollTrigger: { trigger: '.about-copy', start: 'top 97%', end: 'top 28%', scrub: .2 },
-      })
+      // Only one animation system should own the entry transforms.
+      if (!CSS.supports('(animation-timeline: view()) and (animation-range: 0% 60svh)')) {
+        gsap.from('.keychain', {
+          y: 46, scale: .94, opacity: .15, ease: 'power2.out',
+          scrollTrigger: { trigger: '#profile', start: 'top bottom', end: 'top 32%', scrub: .24 },
+        })
+        gsap.from('.about-copy > *', {
+          y: 36, opacity: 0, stagger: .075, duration: .65, ease: 'power2.out',
+          scrollTrigger: { trigger: '.about-copy', start: 'top 97%', end: 'top 28%', scrub: .2 },
+        })
+      }
       gsap.to('.about-page', {
         opacity: 0, y: -28, ease: 'power1.in',
         scrollTrigger: { trigger: '#projects', start: 'top 45%', end: 'top top', scrub: .2 },
