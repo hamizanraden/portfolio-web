@@ -12,7 +12,7 @@ Header tetap di atas dan mengecil saat digulir. Logo RADEN.DEV di kiri, navigasi
 
 Pada lebar hingga 960 px, tampilkan menu tarik turun yang dapat ditutup lewat Escape, klik di luar, atau pemilihan tautan. Bahasa dan tema tetap terlihat. Hormati preferensi gerakan terbatas.
 - **Bahasa** — Mulai dengan bahasa Inggris dan tema gelap setiap halaman dimuat. Pergantian bahasa mempertahankan tema dan karakter aktif. Nama proyek dan institusi tetap dalam bahasa aslinya. Simpan terjemahan di `src/data.ts`.
-- **Foto** — Pertahankan warna alami wajah dan tangan. Redam sorotan di rambut About. Untuk Skills, pasangkan JPG asli dengan masker SVG yang mengikuti siluet foto dan sesuaikan kontras seragam lewat CSS. Bandingkan keduanya di tema gelap dan terang. Halo tipis membingkai kepala. Kartu melintasi area badan.
+- **Foto** — Pertahankan warna alami wajah dan tangan. Redam sorotan di rambut About. Untuk Skills, pasangkan varian responsif dari JPG asli dengan masker SVG yang mengikuti siluet foto dan sesuaikan kontras seragam lewat CSS. Bandingkan keduanya di tema gelap dan terang. Halo tipis membingkai kepala. Kartu melintasi area badan.
 - **Konten** — Simpan rincian di dialog. Tampilkan About dan Skills. Orbit About menampilkan empat minat Raden yaitu pengembangan web full-stack, mobile, AI, dan UI/UX. Navigasi orbit cukup melalui kartu dan keyboard.
 
 ## Warna
@@ -125,7 +125,9 @@ Tautan `mailto:` dan tombol salin menggunakan alamat yang sama dari `src/data.ts
 
 ## Performa
 
-Gunakan WebP untuk foto utama, foto Skills, dan gambar kecil gantungan kunci. Pertahankan rasio foto agar mask tetap sejajar. Hanya foto utama yang perlu preload. Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
+Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsung dari foto asli dengan rasio tetap tanpa retus. Gunakan lebar 400, 640, dan 847 px untuk About serta 480, 800, 1120, dan 1440 px untuk Skills. Samakan imagesrcset dan imagesizes preload About di index.html dengan sumber di ProjectOrbit.tsx. Tampilkan satu lapisan per foto. Muat beranda bersamaan dengan intro dan siapkan Skills tiga detik sebelum pergantian pertama saat beranda terlihat. Pertahankan foto sebelumnya hingga gambar berikutnya tersedia. Gantungan memakai WebP kecil.
+
+ Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public/projects/thumbs/`. Gunakan lebar 640 px untuk desktop dan 240 px untuk tiap layar desain ponsel. Muat pratinjau menjelang bagian Proyek sambil mempertahankan ukuran kartu untuk ScrollTrigger.
 
 Pertahankan gantungan pada bidang 500 × 520. Pisahkan pengait dan tiap ornamen ke lapisan SVG sendiri dengan poros di (250, 151). Gerakkan lapisan lewat transformasi CSS dan aktifkan `will-change` hanya selama bergerak. Hentikan simulasi ketika diam atau keluar dari layar.
 

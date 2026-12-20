@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react'
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import portrait from '../assets/profile.webp'
 import skillsPortrait from '../assets/skills.webp'
 import Icon from './Icon'
@@ -182,11 +182,46 @@ function OrbitCards({ mode, onDetails, guide, orbit }: CardProps) {
   )
 }
 
-export default function ProjectOrbit(props: OrbitProps) {
-  const { mode } = props
+const portraitAssets = {
+  profile: {
+    name: 'about', widths: [400, 640, 847], fallback: portrait, height: 1221,
+    // Match the responsive preload in index.html.
+    sizes: '(max-width: 960px) min(73vw, 398px), min(37vw, 512px)',
+  },
+  code: {
+    name: 'skills', widths: [480, 800, 1120, 1440], fallback: skillsPortrait, height: 2166,
+    sizes: '(max-width: 960px) min(93vw, 554px), min(46vw, 650px)',
+  },
+}
+
+function Portrait({ kind, active, onReady }: {
+  kind: Mode['icon']
+  active: boolean
+  onReady?: () => void
+}) {
   const { photo } = useCopy()
-  const activePortrait = mode.icon === 'code' ? skillsPortrait : portrait
-  const reduce = useReducedMotion()
+  const { name, widths, fallback, height, sizes } = portraitAssets[kind]
+  const full = widths[widths.length - 1]
+  const sources = (type: string) => widths.map(width => {
+    const url = type === 'webp' && width === full
+      ? fallback
+      : import.meta.env.BASE_URL + 'portraits/' + name + '-' + width + '.' + type
+    return url + ' ' + width + 'w'
+  }).join(', ')
+
+  return <picture className="portrait" data-portrait={kind} aria-hidden={!active}>
+    <source type="image/avif" srcSet={sources('avif')} sizes={sizes}/>
+    <img className="portrait-color" alt={photo} width={full} height={height}
+      fetchPriority={active ? 'high' : 'low'} decoding="async"
+      onLoad={onReady} srcSet={sources('webp')} sizes={sizes} src={fallback}/>
+  </picture>
+}
+
+export default function ProjectOrbit(props: OrbitProps & {warmSkills: boolean}) {
+  const { mode } = props
+  // On slow connections, leave About visible until the next photo is ready.
+  const [skillsReady, setSkillsReady] = useState(false)
+  const showSkills = mode.icon === 'code' && skillsReady
   const guide = useRef<HTMLDivElement>(null)
   const orbit = useRef({ angle: Math.PI / 4, tilt: paths.profile.tilt, speed: paths.profile.direction })
 
@@ -197,15 +232,9 @@ export default function ProjectOrbit(props: OrbitProps) {
           <span className="halo-trace" />
         </div>
         <div className="orbit orbit-back" ref={guide} aria-hidden="true"><OrbitLine /></div>
-        <AnimatePresence>
-          <motion.div key={mode.icon} className="portrait origin-bottom" data-portrait={mode.icon}
-            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.3 } }}
-            initial={reduce ? false : { opacity: 0, scale: 0.975 }}
-            animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.55 }}>
-            {mode.icon === 'profile' && <img className="portrait-base" src={portrait} alt="" />}
-            <img className="portrait-color" src={activePortrait} alt={photo} fetchPriority="high" />
-          </motion.div>
-        </AnimatePresence>
+        <Portrait kind="profile" active={!showSkills}/>
+        {(props.warmSkills || mode.icon === 'code' || skillsReady) &&
+          <Portrait kind="code" active={showSkills} onReady={() => setSkillsReady(true)}/>}
         <div className="orbit orbit-front" aria-hidden="true"><OrbitLine /></div>
         <AnimatePresence mode="wait" initial={false}>
           <OrbitCards key={mode.icon} {...props} guide={guide} orbit={orbit} />

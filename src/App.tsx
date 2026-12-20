@@ -145,6 +145,7 @@ export default function App() {
     document.title = 'Raden Hamizan Rizky Kusuma — ' + copy.title
   }, [language, copy])
   const [selected, setSelected] = useState(0)
+  const [warmSkills, setWarmSkills] = useState(false)
   const [dialog, setDialog] = useState(false)
   const trigger = useRef<HTMLElement | null>(null)
   const reduce = useReducedMotion()
@@ -233,13 +234,19 @@ export default function App() {
   useEffect(() => {
     const section = hero.current
     if (!section || dialog) return
+    const warmup = window.setTimeout(() => {
+      if (!document.hidden && section.getBoundingClientRect().bottom > 0) setWarmSkills(true)
+    }, MODE_DURATION - 3000)
     const timer = window.setInterval(() => {
       if (document.hidden || section.getBoundingClientRect().bottom <= 0) return
       if (section.querySelector('.actions :focus-visible, #cards :focus-visible, button:active')) return
       if (matchMedia('(hover: hover)').matches && section.querySelector('.actions :hover, #cards button:hover')) return
       setSelected(i => (i + 1) % modes.length)
     }, MODE_DURATION)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearTimeout(warmup)
+      window.clearInterval(timer)
+    }
   }, [dialog, modes])
 
   return (
@@ -281,7 +288,7 @@ export default function App() {
             </div>
           </section>
         </div>
-        <ProjectOrbit mode={mode} onDetails={() => showDialog()} />
+        <ProjectOrbit warmSkills={warmSkills} mode={mode} onDetails={() => showDialog()} />
       </section>
       <div className="section-blend" aria-hidden="true">
         <div className="blend-field">

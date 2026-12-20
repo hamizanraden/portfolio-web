@@ -9,6 +9,8 @@
 @media(max-width:960px){:root{--profile-width:92%}}
 @media(max-width:759px){:root{--profile-width:min(90%,610px)}}
 *{box-sizing:border-box}
+/* The moving artwork must not expand the mobile visual viewport. */
+main{overflow-x:clip}
 body{--bg:#fafafa;--ink:#101214;--muted:#60656b;--line:#e4e4e7;--surface:#fff;--accent:#994252;--deep:#813746;margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,1.12vw,16px) Inter,Arial,sans-serif}
 body.dark{color-scheme:dark;--bg:#09090b;--ink:#f4f4f5;--muted:#a1a1aa;--surface:#141416;--line:#29292e;--accent:#9f4657;--deep:#cc8491}
 button,a{color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
@@ -57,31 +59,17 @@ i{justify-content:center;border-radius:10px;width:2.75em;height:2.75em;flex:none
  width:86%;left:7%;bottom:0;height:90%;
  mask-image:linear-gradient(black 54%,#000e 69%,#0006 84%,transparent 98%);
 }
-/* Grade the clothes separately so skin keeps its warmth in both themes. */
+.portrait[aria-hidden="true"]{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .portrait{transition:opacity .45s ease,visibility .45s}
+ .portrait[aria-hidden="true"]{transition-duration:.3s}
+}
 .portrait img{
  position:absolute;inset:0;width:100%;height:100%;
  object-fit:contain;object-position:center bottom;
 }
-.portrait-base{filter:saturate(.13) contrast(.95) brightness(.93)}
-.portrait-color{
- filter:saturate(.62) hue-rotate(-10deg) contrast(1.06) brightness(.89);
- mask-image:linear-gradient(black 35%,transparent 48%),
-            radial-gradient(ellipse 13% 18% at 51% 36%,black 55%,transparent);
-}
-.dark .portrait-base{filter:saturate(.1) contrast(.93) brightness(.81)}
+.portrait-color{filter:saturate(.62) hue-rotate(-10deg) contrast(1.06) brightness(.89)}
 .dark .portrait-color{filter:saturate(.64) hue-rotate(-10deg) contrast(1.04) brightness(.81)}
-/* Soften the bright crown, fading out before the eyebrows. */
-.portrait::after{
- content:"";
- position:absolute;inset:0;
- pointer-events:none;
- mask:url(assets/profile.webp) center bottom/contain no-repeat;
- background:linear-gradient(to bottom,#21202666 3%,#21202638 8%,transparent 14%);
-}
-.dark .portrait::after{
- background:linear-gradient(to bottom,#121117a6 3%,#12111778 7%,#12111736 10%,transparent 14%);
-}
-.portrait:not([data-portrait="profile"])::after{content:none}
 .portrait[data-portrait="code"]{width:100%;left:0;container-type:inline-size}
 .portrait[data-portrait="code"] .portrait-color{
   width:auto;height:min(154%,154cqw);left:50%;top:3%;translate:-57% -17.8%;

@@ -41,12 +41,11 @@ export default function Intro({ children }: { children: ReactNode }) {
     }
   }, [show])
 
-  if (reduce) return children
   return (
     <>
-      {!show && children}
+      <div style={{display: 'contents'}} inert={show && !reduce}>{children}</div>
       <AnimatePresence>
-        {show && (
+        {show && !reduce && (
           <motion.div className="intro" key="intro" role="region" aria-label="Raden Hamizan Rizky Kusuma portfolio"
             exit={{ opacity: 0, y: '-8%' }} transition={{ duration: 0.26, ease: 'easeInOut' }}>
             <div className="intro-mark">
