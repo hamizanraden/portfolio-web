@@ -92,16 +92,18 @@ function startOrbit(guide: HTMLDivElement, container: HTMLDivElement, state: Orb
     for (const line of lines) {
       flights.push(line.animate({ strokeDashoffset: [flow, flow - 1000 * path.direction] }, timing))
     }
-    // One shared ellipse, phase-shifted for each button. At mobile sizes
-    // 64 segments keep the interpolation error below half a CSS pixel.
-    const frames = Array.from({ length: 65 }, (_, i) => {
-      const phase = turn * i / 64
+    // Use the smallest multiple of four that keeps chord error below
+    // half a CSS pixel, even after resizing. Share it across all cards.
+    const radius = Math.max(radiusX, radiusY, 1)
+    const segments = 4 * Math.ceil(Math.PI / (4 * Math.acos(1 - .48 / radius)))
+    const frames = Array.from({ length: segments + 1 }, (_, i) => {
+      const phase = turn * i / segments
       const depth = Math.sin(phase)
       const x = radiusX * Math.cos(phase), y = radiusY * depth
       return {
-        translate: `calc(-50% + ${cos*x - sin*y}px) calc(-50% + ${sin*x + cos*y}px)`,
-        scale: String(.94 + depth * .13),
-        filter: `opacity(${1 + Math.min(0, depth) * .35})`,
+        translate: `calc(-50% + ${(cos*x - sin*y).toFixed(2)}px) calc(-50% + ${(sin*x + cos*y).toFixed(2)}px)`,
+        scale: (.94 + depth * .13).toFixed(4),
+        filter: `opacity(${(1 + Math.min(0, depth) * .35).toFixed(3)})`,
       }
     })
     cards.forEach((card, i) => {
