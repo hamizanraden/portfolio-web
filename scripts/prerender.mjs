@@ -11,16 +11,23 @@ const vite = await createServer({
 })
 try {
   const { default: App } = await vite.ssrLoadModule('/src/App.tsx')
-  const html = await readFile('dist/index.html', 'utf8')
+  const html = (await readFile('dist/index.html', 'utf8'))
+    .replace(/<link rel="preload" as="image"[^>]*about-640\.avif[^>]*>/, '')
   const assets = await readdir('dist/assets')
   const keychain = assets.find(file => /^keychain-.*\.webp$/.test(file))
   const portrait = assets.find(file => /^profile-.*\.webp$/.test(file))
   const root = '<div id="root"></div>'
   if (!keychain || !portrait || !html.includes(root)) throw new Error('Missing portrait or React root')
+  // Ship the common 2x mobile candidate once, without duplicating it in JS.
+  const mobile = await readFile('dist/portraits/about-640.avif', 'base64')
   const markup = renderToString(createElement(App))
     .replaceAll('/assets/keychain.webp', './assets/' + keychain)
     .replaceAll('/assets/profile.webp', './assets/' + portrait)
     .replaceAll('/portraits/', './portraits/')
+    .replace('./portraits/about-400.avif 400w, ./portraits/about-640.avif 640w', 'data:image/avif;base64,' + mobile + ' 640w')
+  if (!markup.includes('data:image/avif;base64,' + mobile) || html.includes('about-640.avif')) {
+    throw new Error('Check the responsive portrait candidates and preload before publishing')
+  }
   // Ship the hero styles with the HTML to avoid a render-blocking round trip.
   // Relative URLs in the generated stylesheet were relative to /assets/.
   const sheet = html.match(/<link rel="stylesheet"[^>]*href="\.\/(assets\/index-[^"]+\.css)"[^>]*>/)

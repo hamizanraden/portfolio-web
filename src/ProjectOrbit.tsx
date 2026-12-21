@@ -252,6 +252,10 @@ const portraitAssets = {
   },
 }
 
+// Reuse the prerendered srcset on hydration and character switches.
+const initialPortrait = typeof document === 'undefined' ? null :
+  document.querySelector<HTMLSourceElement>('[data-portrait="profile"] source[type="image/avif"]')?.srcset
+
 function Portrait({ kind, active, onReady }: {
   kind: Mode['icon']
   active: boolean
@@ -268,7 +272,7 @@ function Portrait({ kind, active, onReady }: {
   }).join(', ')
 
   return <picture className="portrait" data-portrait={kind} aria-hidden={!active}>
-    <source type="image/avif" srcSet={sources('avif')} sizes={sizes}/>
+    <source type="image/avif" srcSet={kind === 'profile' && initialPortrait ? initialPortrait : sources('avif')} sizes={sizes}/>
     <img className="portrait-color" alt={photo} width={full} height={height}
       fetchPriority={active ? 'high' : 'low'} decoding="async"
       onLoad={onReady} srcSet={sources('webp')} sizes={sizes} src={fallback}/>

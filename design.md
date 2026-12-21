@@ -129,7 +129,7 @@ Tautan `mailto:` dan tombol salin menggunakan alamat yang sama dari `src/data.ts
 
 ## Performa
 
-Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsung dari foto asli dengan rasio tetap tanpa retus. Gunakan lebar 400, 640, dan 847 px untuk About serta 480, 800, 1120, dan 1440 px untuk Skills. Samakan imagesrcset dan imagesizes preload About di index.html dengan sumber di ProjectOrbit.tsx. Tampilkan satu lapisan per foto. Muat beranda bersamaan dengan intro dan siapkan Skills tiga detik sebelum pergantian pertama saat beranda terlihat. Pertahankan foto sebelumnya hingga gambar berikutnya tersedia. Gantungan memakai WebP kecil.
+Foto About dan Skills menggunakan AVIF dengan cadangan WebP. Buat varian langsung dari foto asli dengan rasio tetap tanpa retus. Gunakan lebar 400, 640, dan 847 px untuk About serta 480, 800, 1120, dan 1440 px untuk Skills. Samakan imagesrcset dan imagesizes untuk pengembangan di index.html dan ProjectOrbit.tsx. Saat build produksi, prerender.mjs mengganti preload About dengan AVIF 640 px di HTML untuk layar kecil dan menengah. Pertahankan kandidat 847 px untuk layar beresolusi tinggi. Uji permintaan foto pada DPR 1, 2 dan 3 agar hidrasi tidak memicu unduhan ganda. Tampilkan satu lapisan per foto. Muat beranda bersamaan dengan intro dan siapkan Skills tiga detik sebelum pergantian pertama saat beranda terlihat. Pertahankan foto sebelumnya hingga gambar berikutnya tersedia. Gantungan memakai WebP kecil.
 
  Batasi bingkai Skills sesuai siluet termasuk lengan yang terangkat. Saat menguji LCP di ponsel, tunggu setidaknya 16 detik tanpa interaksi agar pergantian pertama ikut terukur.
 
