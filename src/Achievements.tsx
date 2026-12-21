@@ -1,8 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
-import { Medal, BadgeCheck, BrainCircuit, Palette, Terminal, ArrowUpRight, Award, CodeXml, Users, Trophy, PenTool } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { motion, useInView } from 'motion/react'
 import { useReducedMotion } from './useReducedMotion'
-import himarpl from '../assets/journey-himarpl.webp'
 import { translations, useCopy } from './data'
 import { Dialog } from './ui/Dialog'
 import './achievements.css'
@@ -17,18 +16,34 @@ const categories = {
 type Filter = keyof typeof categories
 type Localized = readonly [string, string]
 
-function committee<const T extends string>(id: T, title: string, date: Localized,
-  role: Localized = ['Event Supervisor', 'Pengawas']) {
+function credential<const T extends string>(id: T, category: Exclude<Filter, 'all'>,
+  title: Localized, date: Localized, role: Localized) {
   return {
-    id, category: 'committee', icon: Users, title: [title, title], date, role,
+    id, category, title, date, role,
     thumb: `./certificates/thumbs/${id}.webp`,
     image: `./certificates/${id}.webp`,
   } as const
 }
 
+function committee<const T extends string>(id: T, title: string, date: Localized,
+  role: Localized = ['Event Supervisor', 'Pengawas']) {
+  return credential(id, 'committee', [title, title], date, role)
+}
+
 const records = [
-  { id: 'best', category: 'achievement', icon: Trophy, title: ['Best Commission Staff · Mid-Term', 'Best Staff Komisi · Setengah Periode'],
-    description: ['HIMARPL recognized my work as a commission staff member at the midpoint of the 2026 term.', 'Aku menerima penghargaan Best Staff Komisi dari HIMARPL pada pertengahan periode kepengurusan 2026.'] },
+  credential('best', 'achievement',
+    ['Best Commission Staff · Mid-Term', 'Staf Komisi Terbaik · Setengah Periode'],
+    ['11 August 2026', '11 Agustus 2026'], ['HIMARPL', 'HIMARPL']),
+  credential('pbo', 'achievement',
+    ['Best Object-Oriented Programming Team · Class A', 'Kelompok PBO Terbaik · Kelas A'],
+    ['2026', '2026'], ['Team Karibiru · 7th RPL Anniversary', 'Kelompok Karibiru · Dies Natalis RPL ke-7']),
+  credential('gemini', 'professional',
+    ['Gemini Certified Student · University', 'Siswa Tersertifikasi Gemini · Universitas'],
+    ['Valid 14 October 2026 – 14 October 2029', 'Berlaku 14 Oktober 2026 – 14 Oktober 2029'],
+    ['Google for Education', 'Google for Education']),
+  credential('ux', 'training',
+    ['UI/UX 101: Learn by Designing in Figma', 'UI/UX 101: Learn by Designing in Figma'],
+    ['24 May 2025', '24 Mei 2025'], ['HIMARPL Workshop Participant', 'Partisipan Workshop HIMARPL']),
   committee('mabim-2026', 'MABIM RPL 2026', ['24 October 2026', '24 Oktober 2026']),
   committee('odwh', 'One Day with HIMARPL 2026', ['19 August 2026', '19 Agustus 2026']),
   committee('lpj', 'LPJ Setengah Periode HIMARPL 2026', ['11 August 2026', '11 Agustus 2026'],
@@ -42,40 +57,18 @@ const records = [
     ['Public Relations Staff', 'Staff Divisi Hubungan Masyarakat']),
   committee('mabim-2025', 'MABIM RPL 2025', ['2 September 2025', '2 September 2025'],
     ['Logistics Division Member', 'Anggota Divisi Logistik']),
-  { id: 'web', category: 'professional', icon: CodeXml, title: ['Web Development', 'Pengembangan Web'],
-    description: ['Building responsive interfaces and connecting them to a REST API.', 'Membangun antarmuka responsif dan menghubungkannya dengan REST API.'] },
-  { id: 'design', category: 'training', icon: PenTool, title: ['UI/UX Workshop', 'Lokakarya UI/UX'],
-    description: ['From user interviews to testing an interactive mobile prototype.', 'Dari wawancara pengguna hingga pengujian prototipe aplikasi seluler.'] },
-  { id: 'ai', category: 'training', icon: Award, title: ['AI Fundamentals', 'Dasar-Dasar AI'],
-    description: ['Exploring data preparation and evaluating a simple classification model.', 'Mempelajari pengolahan data dan evaluasi model klasifikasi sederhana.'] },
 ] as const
 type Entry = typeof records[number]
 
 function useLabels() {
   const copy = useCopy()
   const lang = copy === translations.id ? 1 : 0
-  return { lang, sample: lang ? 'Contoh' : 'Sample', title: lang ? 'Prestasi & Sertifikasi' : 'Achievements & Certifications' }
-}
-
-function Certificate({ entry, seal = entry.icon }: { entry: Entry, seal?: typeof Trophy | null }) {
-  const { lang, sample } = useLabels()
-  const Seal = seal
-  if (entry.category === 'committee') {
-    return <img className="award-paper" src={entry.thumb} loading="lazy" decoding="async" alt="" />
-  }
-  return <span className="award-paper" data-kind={entry.category} aria-hidden="true">
-    <span className="award-seal">{Seal ? <Seal /> : <img src={himarpl} alt="" />}</span>
-    <span className="award-type">{categories[entry.category][lang]}</span>
-    <strong>{entry.title[lang]}</strong>
-    <span className="award-credit">{entry.id === 'best' ? 'HIMARPL  /  2026' : 'RADEN.DEV'}</span>
-    <span className="award-stamp">{sample}</span>
-  </span>
+  return { lang, title: lang ? 'Prestasi & Sertifikasi' : 'Achievements & Certifications' }
 }
 
 type Origin = {
   button: HTMLButtonElement
   rect: DOMRect
-  seal?: typeof Trophy | null
 }
 
 // Map the dialog's certificate onto the clicked preview, revealing the details as it expands.
@@ -134,37 +127,22 @@ export function AwardDialog({ id, onClose, origin }: { id: Entry['id'], onClose:
 
   return <Dialog title={entry.title[lang]} onClose={dismiss} overlayRef={overlay}>
     <div ref={mount} className="award-detail" data-flight={origin ? '' : undefined}>
-      {entry.category === 'committee' ? <>
-        <a className="award-full" href={entry.image} target="_blank" rel="noopener noreferrer">
-          <img className="award-paper" src={entry.image} alt={entry.title[lang]}
-            style={{ backgroundImage: `url(${entry.thumb})` }} />
-          <span>{lang ? 'Buka ukuran penuh' : 'View full size'} <ArrowUpRight size={16} aria-hidden="true" /></span>
-        </a>
-        <p>{entry.role[lang]} · {entry.date[lang]}</p>
-      </> : <>
-        <Certificate entry={entry} seal={origin?.seal} />
-        <small>{id === 'best'
-          ? (lang ? 'HIMARPL · 2026 · Gambar sertifikat contoh' : 'HIMARPL · 2026 · Sample certificate image')
-          : (lang ? 'Data dan gambar contoh' : 'Sample entry and image')}</small>
-        <p>{entry.description[lang]}</p>
-      </>}
+      <a className="award-full" href={entry.image} target="_blank" rel="noopener noreferrer">
+        <img className="award-paper" src={entry.image} alt={entry.title[lang]}
+          style={{ aspectRatio: entry.id === 'gemini' ? '22 / 17' : undefined, backgroundImage: `url(${entry.thumb})` }} />
+        <span>{lang ? 'Buka ukuran penuh' : 'View full size'} <ArrowUpRight size={16} aria-hidden="true" /></span>
+      </a>
+      <p>{entry.role[lang]} · {entry.date[lang]}</p>
     </div>
   </Dialog>
 }
 
-type Show = (entry: Entry, button: HTMLButtonElement, seal?: typeof Trophy | null) => void
-
-// Secondary emblems point to the same records as the catalog, never extra credentials.
-const emblems = [
-  { id:'web', icon:BadgeCheck },
-  { id:'best', icon:null }, { id:'design', icon:Palette },
-  { id:'ai', icon:BrainCircuit }, { id:'best', icon:Medal }, { id:'web', icon:Terminal },
-] as const
+type Show = (entry: Entry, button: HTMLButtonElement) => void
 
 function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
   filter: Filter, entries: Entry[], show: Show, paused: boolean, leaving: boolean, onRetreat: () => void
 }) {
-  const { lang, sample } = useLabels()
+  const { lang } = useLabels()
   const stage = useRef<HTMLDivElement>(null)
   const visible = useInView(stage)
   const nearby = useInView(stage, { once:true, margin:'1800px 0px' })
@@ -180,20 +158,12 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
 
   const columns = compact ? 2 : 4
   const limit = columns * (compact ? 3 : 4)
-  const items = entries.slice(0, limit).map(entry => ({
-    entry, icon:compact && entry.id === 'ai' ? Medal : entry.icon, key:entry.id,
-  }))
-  // Keep the featured trophy in the middle of the nearest row.
-  const front = Math.min(columns, items.length)
-  if (front >= 3 && items[0]?.key === 'best') {
-    const [trophy] = items.splice(0, 1)
-    items.splice(Math.floor((front - 1) / 2), 0, trophy)
+  const tiles = entries.slice(0, limit)
+  const front = Math.min(columns, tiles.length)
+  if (front >= 3 && tiles[0]?.id === 'best') {
+    const [featured] = tiles.splice(0, 1)
+    tiles.splice(1, 0, featured)
   }
-  const extras = emblems.flatMap(({id,icon},i) => {
-    const entry = entries.find(item => item.id === id)
-    return entry && (!compact || !icon) ? [{entry, icon, key:'extra-' + i}] : []
-  })
-  const tiles = [...items, ...extras].slice(0, limit)
   const active = visible && !paused && !reduce
   const parallax = active && !compact && !leaving
   return <div ref={stage} className="award-stage" data-active={active} data-entered={entered || reduce}
@@ -215,7 +185,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
       }}
       transition={{ duration:reduce ? 0 : .32, ease:[.4,0,.55,1] }}
       onAnimationComplete={phase => { if (phase === 'retreat') onRetreat() }}>
-      {(nearby || entered || reduce) && tiles.map(({entry, icon:Icon, key}, i) => {
+      {(nearby || entered || reduce) && tiles.map((entry, i) => {
         const row = i < front ? 0 : 1 + Math.floor((i-front)/columns)
         const start = row ? front + (row-1)*columns : 0
         const count = row ? Math.min(columns, tiles.length-start) : front
@@ -223,8 +193,8 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
         const x = column * (compact ? [132,100,76][row] : [128,94,63,42][row])
         const y = (compact ? [0,-101,-177][row] : [0,-99,-168,-213][row]) - (tiles.length === front ? 58 : 0)
         const scale = compact ? [1,.76,.54][row] : [1,.74,.49,.32][row]
-        const name = entry.title[lang] + ' · ' + (entry.category === 'committee' ? entry.role[lang] : entry.id === 'best' ? 'HIMARPL' : sample)
-        return <div key={key} className="award-position" data-row={row}
+        const name = entry.title[lang] + ' · ' + entry.role[lang]
+        return <div key={entry.id} className="award-position" data-row={row}
           style={{
             '--preview-scale': 1.38 / scale, '--preview-y': (-y * .32 / scale) + '%',
             '--from': 'translate(' + x*.55 + '%,' + (y*.55-108) + '%) scale(' + scale*.55 + ')',
@@ -233,10 +203,10 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
           } as CSSProperties}>
           <div className="award-plane">
             <div className="award-float" style={{animationDelay: -i*.69+'s', animationDuration:3.8+i%4*.5+'s'}}>
-              <button className="award-tile" data-mark={Icon ? entry.id : 'logo'} aria-label={name}
-                aria-haspopup="dialog" tabIndex={i < items.length ? 0 : -1}
-                onClick={e => show(entry,e.currentTarget,Icon)}>
-                <Certificate entry={entry} seal={Icon} />
+              <button className="award-tile" aria-label={name}
+                aria-haspopup="dialog"
+                onClick={e => show(entry,e.currentTarget)}>
+                <img className="award-paper" src={entry.thumb} loading="lazy" decoding="async" alt="" />
               </button>
             </div>
           </div>
@@ -247,7 +217,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
 }
 
 export default function Achievements() {
-  const { lang, title, sample } = useLabels()
+  const { lang, title } = useLabels()
   const { rail } = useCopy()
   const [{ selected, displayed }, setFilters] = useState<{ selected: Filter, displayed: Filter }>({
     selected:'all', displayed:'all',
@@ -260,10 +230,10 @@ export default function Achievements() {
   function finishRetreat() {
     setFilters(current => ({ ...current, displayed:current.selected }))
   }
-  const show: Show = (entry, button, seal) => {
+  const show: Show = (entry, button) => {
     const rect = (button.querySelector('.award-paper') ?? button).getBoundingClientRect()
     button.setAttribute('data-award-origin', '')
-    setDetail({id:entry.id, origin:{button,rect,seal}})
+    setDetail({id:entry.id, origin:{button,rect}})
   }
   useEffect(() => {
     if (location.hash === '#achievements') document.getElementById('achievements')?.scrollIntoView({ behavior:'instant' })
@@ -286,16 +256,13 @@ export default function Achievements() {
         animate={{ opacity:leaving ? 0 : 1, y:leaving ? -10 : 0, scale:leaving ? .97 : 1 }}
         transition={{ duration:reduce ? 0 : .28 }}>
         {entries.map((entry,i) => {
-          const Icon = entry.icon
           return <li key={entry.id}>
             <button aria-haspopup="dialog" onClick={e=>show(entry,e.currentTarget)} style={{animationDelay:i*.04+'s'}}>
-              {entry.category === 'committee'
-                ? <img className="award-thumb" src={entry.thumb} loading="lazy" decoding="async" alt="" />
-                : <span className="award-glyph" data-mark={entry.id}><Icon aria-hidden="true"/></span>}
+              <img className="award-thumb" src={entry.thumb} loading="lazy" decoding="async" alt="" />
               <small>{categories[entry.category][lang]}</small>
               <ArrowUpRight aria-hidden="true"/>
               <strong>{entry.title[lang]}</strong>
-              <span className="award-meta">{entry.category === 'committee' ? entry.role[lang] : entry.id === 'best' ? 'HIMARPL · 2026' : sample}</span>
+              <span className="award-meta">{entry.role[lang]}</span>
             </button>
           </li>
         })}
