@@ -352,6 +352,8 @@ main{isolation:isolate}
 @media(hover:hover){.contact-link:hover{color:var(--deep)}}
 
 .pending-section{min-height:100svh}
+/* Avoid a native smooth scroll continuing past the target during hydration. */
+html:has(.pending-section:target){scroll-behavior:auto;overflow-anchor:none}
 @media(prefers-reduced-motion:no-preference){
   #projects.pending-section{min-height:calc(100svh + max(3450px,505svh))}
 }
