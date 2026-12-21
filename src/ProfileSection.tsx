@@ -61,11 +61,13 @@ export default memo(function ProfileSection({ muted, toggleSound }: ProfileProps
     let frame = 0, idle: number | undefined
     function schedule() {
       frame = requestAnimationFrame(() => {
-        idle = window.requestIdleCallback?.(() => {
+        const prime = () => {
           if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             sound.warm()
           }
-        })
+        }
+        if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(prime, {timeout: 180})
+        else prime()
       })
     }
     if (!portrait || portrait.complete) schedule()

@@ -49,7 +49,13 @@ function Header({ language, onLanguage, onProjects, ready }: {
     ['journey', copy.rail.journey], ['achievements', copy.rail.awards], ['contact', copy.contact],
   ]
   useEffect(() => {
-    const update = () => header.current?.classList.toggle('is-scrolled', window.scrollY > 12)
+    let scrolled = false
+    const update = () => {
+      const next = window.scrollY > 12
+      if (next === scrolled) return
+      scrolled = next
+      header.current?.classList.toggle('is-scrolled', next)
+    }
     update()
     window.addEventListener('scroll', update, {passive:true})
     return () => window.removeEventListener('scroll', update)
@@ -197,13 +203,15 @@ export default function App() {
       if (location.hash === '#profile') onScroll()
       else if (location.hash && location.hash !== '#top') load()
     }
-    // Don't mount the animation scene until the portrait is ready.
+    // Start fetching as soon as the portrait is decoded. If a swipe is
+    // already in progress, let the proximity or settle handler mount it.
     if (nativeHero && warmMobileScene()) {
       const image = document.querySelector<HTMLImageElement>('.portrait-color')
       image?.decode().then(() => {
         if (events.signal.aborted) return
-        const frame = requestAnimationFrame(load)
-        events.signal.addEventListener('abort', () => cancelAnimationFrame(frame))
+        return import('./Sections').then(() => {
+          if (!events.signal.aborted && window.scrollY === 0) load()
+        })
       }).catch(() => { /* the proximity observer still handles scrolling */ })
     }
     nearby.observe(projects)

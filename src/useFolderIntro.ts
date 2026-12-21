@@ -83,6 +83,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
     const speed = (bendStart + copies.length) / (landingStart + leadIn)
     const folderTrack = track.slice(0, 15)
     const folder = Array.from(root.querySelectorAll<HTMLElement>('.work-back,.work-cover'))
+    const revealTargets = [pin.querySelector<HTMLElement>('.project-glow')!, ...folder]
     const impacts = new Map<HTMLElement, Animation>()
     function receive() {
       const drop = Math.min(7, cardHeight * .032)
@@ -274,7 +275,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       const hinge = reveal * (1 - smooth((p - .93) / .05))
       if (force || reveal !== lastReveal) {
         lastReveal = reveal
-        scene.style.setProperty('--reveal', String(reveal))
+        for (const target of revealTargets) target.style.setProperty('--reveal', String(reveal))
       }
       if (force || (p !== last && Math.max(last, p) >= .665)) {
         flap.style.setProperty('--hinge', -32 * hinge + 'deg')
@@ -395,15 +396,29 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       draw(progress(), true)
     }
 
-    // A restored scroll position can trigger onUpdate before the first refresh.
-    measure()
+    // Use the first ResizeObserver delivery for native timelines so React
+    // doesn't have to synchronously lay out every section during the commit.
+    if (!timeline) measure()
     // The compositor already drives each flight on mobile. Only synchronize
     // the layer order, landing sounds and interactive state on scroll.
     let stop: () => void
     if (timeline) {
-      const update = () => draw(Math.max(-leadIn, Math.min(1, (window.scrollY - sceneTop) / distancePx)))
-      window.addEventListener('scroll', update, { passive:true })
-      stop = () => window.removeEventListener('scroll', update)
+      let frame = 0
+      let next = last
+      const update = () => {
+        frame = 0
+        draw(next)
+      }
+      const onScroll = () => {
+        if (distancePx <= 0) return
+        next = Math.max(-leadIn, Math.min(1, (window.scrollY - sceneTop) / distancePx))
+        if (!frame && last !== next) frame = requestAnimationFrame(update)
+      }
+      window.addEventListener('scroll', onScroll, { passive:true })
+      stop = () => {
+        cancelAnimationFrame(frame)
+        window.removeEventListener('scroll', onScroll)
+      }
     } else {
       gsap.registerPlugin(ScrollTrigger)
       const playhead = { progress: 0 }
@@ -423,8 +438,8 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
     }
     let initialSize = true
     const observer = new ResizeObserver(() => {
-      if (!initialSize && !timeline) ScrollTrigger.refresh()
-      else if (!initialSize) measure()
+      if (timeline) measure()
+      else if (!initialSize) ScrollTrigger.refresh()
       initialSize = false
     })
     observer.observe(pin)

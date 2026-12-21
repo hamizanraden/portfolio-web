@@ -1,5 +1,5 @@
 import { acquireAudio, releaseAudio } from './audio'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 type FolderAction = 'turn' | 'open' | 'close' | 'hoverCard' | 'slide' | 'land'
 
@@ -10,7 +10,8 @@ export function useFolderSound(muted: boolean) {
   const folderMix = useRef<GainNode | null>(null)
   const nextSlide = useRef(0)
   const nextHover = useRef(0)
-  const [blocked, setBlocked] = useState(false)
+  // Audio permission changes should never trigger a render of the card stack.
+  const audioHint = useRef<HTMLElement>(null)
   const pending = useRef<number | null>(null)
 
   function prepare() {
@@ -19,7 +20,7 @@ export function useFolderSound(muted: boolean) {
       const update = () => {
         const ctx = audio.current
         if (!ctx) return
-        setBlocked(ctx.state !== 'running')
+        audioHint.current?.toggleAttribute('data-blocked', ctx.state !== 'running')
         if (ctx.state !== 'running' || pending.current === null) return
         const elapsed = performance.now() - pending.current
         pending.current = null
@@ -39,14 +40,10 @@ export function useFolderSound(muted: boolean) {
       const ctx = prepare()
       if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
     }
-    const events = ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click']
+    // The keychain warms the shared context asynchronously on first touch.
+    // Opening another output synchronously on scroll can block the first swipe.
+    const events = ['pointerup', 'keydown', 'touchend', 'click']
     events.forEach(event => window.addEventListener(event, unlock, true))
-    // Prime audio before the first landing. A blocked resume can stay
-    // pending, so avoid creating a new promise for every scroll frame.
-    const scrollEvents = ['wheel', 'scroll', 'touchstart']
-    scrollEvents.forEach(event => window.addEventListener(event, unlock, {
-      passive: true, once: true, capture: true,
-    }))
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) unlock()
     })
@@ -54,9 +51,10 @@ export function useFolderSound(muted: boolean) {
     if (section) observer.observe(section)
     return () => {
       observer.disconnect()
-      for (const event of [...events, ...scrollEvents]) window.removeEventListener(event, unlock, true)
+      for (const event of events) window.removeEventListener(event, unlock, true)
       if (stateListener.current) releaseAudio(stateListener.current)
       stateListener.current = null
+      audioHint.current?.removeAttribute('data-blocked')
       audio.current = null
       folderMix.current = null
       noise.current.clear()
@@ -190,5 +188,5 @@ export function useFolderSound(muted: boolean) {
     tap.start(start)
     tap.stop(end + .005)
   }
-  return { sound, playFolder, blocked: blocked && !muted }
+  return { sound, playFolder, audioHint }
 }

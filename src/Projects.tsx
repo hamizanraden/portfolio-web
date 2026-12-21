@@ -42,7 +42,7 @@ export default function Projects({ muted }: { muted: boolean }) {
   const swiped = useRef(false)
   const hoveredItem = useRef<Element | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
-  const { sound, playFolder, blocked } = useFolderSound(muted)
+  const { sound, playFolder, audioHint } = useFolderSound(muted)
   const count = projects.length
   const page = Math.floor(index / pageSize)
   const pages = Math.ceil(count / pageSize)
@@ -296,10 +296,11 @@ export default function Projects({ muted }: { muted: boolean }) {
         ))}
       </svg>
     </div>
-    {blocked && !ready && <small className="audio-hint">
+    <small ref={audioHint} hidden={ready || muted} className="audio-hint">
       <span>{folder.enableSound}</span><span>{folder.touchSound}</span>
-    </small>}
+    </small>
     <div className="projects">
+    <div className="project-glow" aria-hidden="true"/>
     <div className="work-copy" inert={!ready}>
       <div className="mode">03 &nbsp; // &nbsp; {title}</div>
       <h2 id="projects-title">{projectTitle}<span>.</span></h2>

@@ -255,8 +255,8 @@ main{isolation:isolate}
 .project-bridge .hero-dust{translate:0 var(--drift,0%)}
 .project-bridge .wave-light:nth-child(14){animation-delay:-4s;animation-direction:reverse}
 .projects{position:relative;isolation:isolate}
-.projects::before{
-  content:"";position:absolute;inset:0 0 0 42%;pointer-events:none;z-index:-1;
+.project-glow{
+  position:absolute;inset:0 0 0 42%;pointer-events:none;z-index:-1;
   background:radial-gradient(circle,color-mix(in srgb,var(--deep) 28%,transparent) 1px,transparent 1.5px) 50% 50%/22px 22px,
              radial-gradient(ellipse closest-side,#99425224,transparent);
   mask-image:radial-gradient(ellipse 54% 51%,#000 36%,transparent);
@@ -264,7 +264,7 @@ main{isolation:isolate}
 @media(max-width:759px){
   .blend-field.project-bridge{height:clamp(360px,62svh,530px)}
   .project-bridge .hero-waves{top:34%;height:32%}
-  .projects::before{inset:44% 0 0}
+  .project-glow{inset:44% 0 0}
 }
 .hero-atmosphere{
   position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;

@@ -197,7 +197,7 @@
   .project-sky .project-waves{height:43%;top:62%;width:145%;left:-22%}
   .project-sky .project-aurora{opacity:.8}
 }
-.audio-hint span + span{display:none}
+.audio-hint:not([data-blocked]),.audio-hint[hidden],.audio-hint span + span{display:none}
 @media(pointer:coarse){
   .audio-hint span:first-child{display:none}
   .audio-hint span + span{display:inline}
@@ -223,7 +223,7 @@
   .orbit-caption span{color:var(--deep)}
   .orbit-caption small{color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
   [data-orbit] .work-copy{opacity:var(--copy);translate:0 calc((1 - var(--copy))*20px)}
-  [data-orbit] .projects::before{opacity:var(--reveal)}
+  [data-orbit] .project-glow{opacity:var(--reveal)}
   [data-orbit] .work-fan{background:none}
   [data-orbit] .work-cover{z-index:6}
   .work-fan .ribbon-copy{position:absolute;pointer-events:none}
@@ -280,6 +280,7 @@
 /* Motion handles the fan poses. Individual translate moves each card
    around the same center without rotating its artwork. */
 /* Per-card values never affect preview descendants. */
+@property --reveal {syntax:"<number>";inherits:false;initial-value:0}
 @property --journey {syntax:"<number>";inherits:false;initial-value:1}
 @property --intro {syntax:"<number>";inherits:false;initial-value:1}
 @property --copy {syntax:"<number>";inherits:false;initial-value:0}

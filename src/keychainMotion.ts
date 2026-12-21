@@ -157,9 +157,11 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
   let scrollTravel = 0
   let lastScroll = 0
   function onScroll() {
-    const distance = limit(window.scrollY - scrollTop, 180)
-    scrollTop = window.scrollY
-    if (!visible || drag || !distance) return
+    if (!visible) return
+    const top = window.scrollY
+    const distance = limit(top - scrollTop, 180)
+    scrollTop = top
+    if (drag || !distance) return
     // Small trackpad deltas should also rattle the links during a swing.
     const now = performance.now()
     if (now - lastScroll > 160) scrollTravel = 0
@@ -187,6 +189,7 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
       root.removeAttribute('data-moving')
       return
     }
+    scrollTop = window.scrollY
     if (!entered && !reduced) {
       parts.forEach((p,i)=>{p.velocity = [1.6,.9,-.8,-1.4][i]})
       impact = 2.4
@@ -195,6 +198,15 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
     wake()
   }, {threshold:.3})
   observer.observe(root)
+  // Rasterize the SVG charms before they swing into the mobile viewport.
+  // Keep the actual physics and sound tied to the visible intersection.
+  const approach = !reduced && matchMedia('(pointer: coarse)').matches
+    ? new IntersectionObserver(([entry]) => {
+        if (!entered && entry.isIntersecting) root.setAttribute('data-moving', '')
+        if (entered || entry.isIntersecting) approach?.disconnect()
+      }, { rootMargin: '200px 0px' })
+    : null
+  approach?.observe(root)
   if (!reduced) window.addEventListener('scroll',onScroll,{passive:true})
   resize.observe(root)
   resize.observe(section)
@@ -205,6 +217,7 @@ export function animateChain(root: HTMLDivElement, reduced: boolean, jingle: (sp
   return ()=>{
     window.removeEventListener('scroll',onScroll)
     observer.disconnect()
+    approach?.disconnect()
     resize.disconnect()
     root.removeAttribute('data-moving')
     cancelAnimationFrame(frame)
