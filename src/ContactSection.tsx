@@ -43,7 +43,7 @@ export default function ContactSection() {
       transition={{duration:.58,ease:[.22,.8,.25,1]}}>
       <div className="contact-hero">
         <div className="contact-mark">
-          <div className="mode">05 &nbsp; // &nbsp; {contact}</div>
+          <div className="mode">06 &nbsp; // &nbsp; {contact}</div>
           <div className="contact-seal" aria-hidden="true">
             <svg viewBox="0 0 120 120">
               <defs><path id="seal-path" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
@@ -68,7 +68,8 @@ export default function ContactSection() {
           <nav aria-label={rail.label}>
             <a href="#profile">{rail.profile}</a>
             <a href="#projects">{rail.projects}</a>
-            <a href="#partners">{rail.partners}</a>
+            <a href="#journey">{rail.journey}</a>
+            <a href="#achievements">{rail.awards}</a>
           </nav>
           <small>© {new Date().getFullYear()} Raden Hamizan Rizky Kusuma</small>
         </div>

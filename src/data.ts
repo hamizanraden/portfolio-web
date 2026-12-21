@@ -159,10 +159,14 @@ const englishModes: Mode[] = [
 
 const en = {
   mockup: { screens: ['Spending', 'Home', 'Goals'], all: 'All screens', title: 'Design concept', tags: 'Design focus' },
-  rail: { label: 'Page sections', profile: 'Profile', projects: 'Projects', partners: 'Partner projects' },
-  partners: {
-    sample: 'Layout preview', previous: 'Previous project', next: 'Next project', enlarge: 'Enlarge image', gallery: 'Project gallery',
+  journey: {
+    badge: 'Best Commission Staff · Mid-Term', label: 'Education & organizations', title: 'Experience', second: 'Journey',
+    intro: 'I study software engineering at UPI Cibiru. Outside the classroom, I explore how technology and entrepreneurship come together.',
+    organizations: 'Campus organizations',
+    present: 'Present', enrollment: 'Enrolled at UPI', commission: 'Commission Staff', business: 'Business Development Staff',
+    program: 'Software Engineering · UPI Cibiru', location: 'Bekasi Regency, West Java',
   },
+  rail: { label: 'Page sections', profile: 'Profile', journey: 'Journey', projects: 'Projects', awards: 'Awards' },
   home: 'Home', myProject: 'My Project',
   about: {
     label: 'About me', tools: 'Tools I use',
@@ -185,10 +189,14 @@ const en = {
 }
 const id: typeof en = {
   mockup: { screens: ['Pengeluaran', 'Beranda', 'Target'], all: 'Semua layar', title: 'Konsep desain', tags: 'Fokus desain' },
-  rail: { label: 'Bagian halaman', profile: 'Profil', projects: 'Proyek', partners: 'Proyek mitra' },
-  partners: {
-    sample: 'Contoh tampilan', previous: 'Proyek sebelumnya', next: 'Proyek berikutnya', enlarge: 'Perbesar gambar', gallery: 'Galeri proyek',
+  journey: {
+    badge: 'Best Staff Komisi · Setengah Periode', label: 'Pendidikan & organisasi', title: 'Pengalaman', second: 'Perjalanan',
+    intro: 'Aku belajar Rekayasa Perangkat Lunak di UPI Cibiru. Di luar kelas, aku juga mendalami hubungan antara teknologi dan kewirausahaan.',
+    organizations: 'Organisasi kampus',
+    present: 'Sekarang', enrollment: 'Mulai kuliah di UPI', commission: 'Staf Komisi', business: 'Staf Pengembangan Bisnis',
+    program: 'Rekayasa Perangkat Lunak · UPI Cibiru', location: 'Kabupaten Bekasi, Jawa Barat',
   },
+  rail: { label: 'Bagian halaman', profile: 'Profil', journey: 'Perjalanan', projects: 'Proyek', awards: 'Prestasi' },
   home: 'Beranda', myProject: 'Proyek Saya',
   about: {
     label: 'Tentang saya', tools: 'Alat yang aku gunakan',

@@ -23,11 +23,11 @@
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--deep) 35%,transparent);
 }
 .menu-toggle{display:none}
-#profile,#partners{scroll-margin-top:54px}
+#profile,#journey,#achievements{scroll-margin-top:54px}
 #contact{padding-top:clamp(84px,10vh,120px)}
-@media(min-width:961px) and (max-width:1130px){
+@media(min-width:961px) and (max-width:1350px){
   .site-header .tools time{display:none}
-  #main-links a{font-size:13px;padding-inline:10px}
+  #main-links a{font-size:13px;padding-inline:clamp(5px, calc(2vw - 14px), 10px)}
 }
 @media(max-width:960px){
   /* Move the compact bar without animating layout on the first swipe. */

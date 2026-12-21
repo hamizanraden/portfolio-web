@@ -46,7 +46,7 @@ function Header({ language, onLanguage, onProjects, ready }: {
   }, [active, open, reduce])
   const links = [
     ['top', copy.home], ['profile', copy.rail.profile], ['projects', copy.rail.projects],
-    ['partners', copy.rail.partners], ['contact', copy.contact],
+    ['journey', copy.rail.journey], ['achievements', copy.rail.awards], ['contact', copy.contact],
   ]
   useEffect(() => {
     const update = () => header.current?.classList.toggle('is-scrolled', window.scrollY > 12)
@@ -188,7 +188,8 @@ export default function App() {
       })
     }
     function navigate() {
-      if (location.hash && !['#top', '#profile'].includes(location.hash)) load()
+      if (location.hash === '#profile') onScroll()
+      else if (location.hash && location.hash !== '#top') load()
     }
     nearby.observe(projects)
     if (nativeHero) {
@@ -392,7 +393,7 @@ export default function App() {
         </button>
       ) : (
         <>
-          {['projects','partners','contact'].map(id =>
+          {['projects','journey','achievements','contact'].map(id =>
             <section className="pending-section" aria-busy="true" id={id} key={id}/>
           )}
         </>

@@ -8,10 +8,8 @@ export default function OrbitRail({ links, active, onChange }: { links: string[]
 
   useLayoutEffect(() => {
     const track = nav.current!.querySelector<HTMLElement>('.rail-fill')!
-    const profile = document.getElementById('profile')!
-    const projects = document.getElementById('projects')!
-    const partners = document.getElementById('partners')!
-    const end = document.getElementById('contact')!
+    const sections = Array.from(nav.current!.querySelectorAll('a')).slice(1)
+      .map(link => document.getElementById(link.hash.slice(1))!)
     let previous = -1
     let stops: number[] = []
 
@@ -23,7 +21,7 @@ export default function OrbitRail({ links, active, onChange }: { links: string[]
       }, 0)
       track.style.transform = `scaleY(${position / stops.length})`
       // Keep Projects active through its long pinned animation.
-      const current = y >= stops[3] - window.innerHeight * .45 ? 4 : y >= stops[2] - window.innerHeight * .45 ? 3 : Math.min(2, Math.round(position))
+      const current = stops.filter(stop => y >= stop - window.innerHeight * .45).length
       if (current !== previous) {
         previous = current
         onChange(current)
@@ -32,16 +30,13 @@ export default function OrbitRail({ links, active, onChange }: { links: string[]
 
     function measure() {
       const max = document.documentElement.scrollHeight - window.innerHeight
-      stops = [profile, projects, partners, end].map(el => Math.min(max, el.getBoundingClientRect().top + window.scrollY))
+      stops = sections.map(el => Math.min(max, el.getBoundingClientRect().top + window.scrollY))
       update()
     }
 
     const observer = new ResizeObserver(measure)
     observer.observe(document.body)
-    observer.observe(profile)
-    observer.observe(projects)
-    observer.observe(partners)
-    observer.observe(end)
+    sections.forEach(element => observer.observe(element))
     measure()
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', update, { passive: true })

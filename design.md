@@ -4,11 +4,11 @@ Portofolio Raden Hamizan Rizky Kusuma membuka **About** sebagai tampilan awal. A
 
 ## Tata letak bagian 01 — Beranda
 
-Header dan konten Beranda mengikuti lebar Profil melalui `--profile-width` di `style.css`. Latar Beranda tetap memenuhi layar. Proyek, Proyek Mitra, dan Kontak mempertahankan batas lebar masing-masing.
+Header dan konten Beranda mengikuti lebar Profil melalui `--profile-width` di `style.css`. Latar Beranda tetap memenuhi layar. Proyek, Perjalanan, Prestasi, dan Kontak mempertahankan batas lebar masing-masing.
 
 - **Desktop mulai 961 px** — Gunakan lebar 86% hingga 1220 px dengan margin seimbang. Kolom kiri 44% memuat identitas, deskripsi, tombol detail dan kontak. Sisakan jarak 4% sebelum area foto dan orbit selebar 52%.
 - **HP dan tablet** — Susun informasi, tombol aksi, lalu foto. Pertahankan urutan fokus yang sama. Beri ruang teks yang cukup agar perpindahan mode tidak menggeser tombol atau foto.
-Header tetap di atas dan mengecil saat digulir. Logo RADEN.DEV di kiri, navigasi lima bagian di tengah, jam WIB, EN / ID dan tema di kanan. Sembunyikan jam pada lebar hingga 540 px dan 961–1130 px. Indikator burgundy mengikuti bagian aktif di Orbit Rail. Tautan Proyek menuju folder dengan animasi gulir yang sama seperti tombol My Project.
+Header tetap di atas dan mengecil saat digulir. Logo RADEN.DEV di kiri, navigasi enam bagian di tengah, jam WIB, EN / ID dan tema di kanan. Sembunyikan jam pada lebar hingga 540 px dan 961–1350 px. Indikator burgundy mengikuti bagian aktif di Orbit Rail. Tautan Proyek menuju folder dengan animasi gulir yang sama seperti tombol My Project.
 
 Pada lebar hingga 960 px, tampilkan menu tarik turun yang dapat ditutup lewat Escape, klik di luar, atau pemilihan tautan. Bahasa dan tema tetap terlihat. Hormati preferensi gerakan terbatas.
 - **Bahasa** — Mulai dengan bahasa Inggris dan tema gelap setiap halaman dimuat. Pergantian bahasa mempertahankan tema dan karakter aktif. Nama proyek dan institusi tetap dalam bahasa aslinya. Simpan terjemahan di `src/data.ts`.
@@ -45,7 +45,7 @@ Gunakan ukuran responsif untuk nama dan tombol. Muat berkas WOFF2 Latin dari pak
 
 ## Gerakan dan interaksi
 
-Orbit Rail berada di tengah sisi kanan layar dan menggantikan scrollbar standar. Lima titik menaut ke Beranda, Profil, Proyek, Proyek Mitra, dan Kontak. Pertahankan penanda Proyek selama animasi folder berlangsung. Garis burgundy mengikuti guliran dan cincin menandai bagian aktif. Tampilkan label sesuai bahasa saat hover atau fokus keyboard. Pertahankan guliran bawaan browser dan hormati pengaturan gerakan terbatas.
+Orbit Rail berada di tengah sisi kanan layar dan menggantikan scrollbar standar. Enam titik menaut ke Beranda, Profil, Proyek, Perjalanan, Prestasi, dan Kontak. Pertahankan penanda Proyek selama animasi folder berlangsung. Garis burgundy mengikuti guliran dan cincin menandai bagian aktif. Tampilkan label sesuai bahasa saat hover atau fokus keyboard. Pertahankan guliran bawaan browser dan hormati pengaturan gerakan terbatas.
 
 Gunakan kursor Pixel pada perangkat dengan penunjuk presisi dan dukungan hover. Panah berubah menjadi tangan pada tautan, tombol, kartu orbit, dan gantungan. Saat ditekan, ikon mengecil dengan titik klik tetap di ujungnya. Pertahankan aksen burgundy dan garis tepi kontras di kedua tema. Gunakan kursor sistem pada mode warna paksa.
 
@@ -107,19 +107,23 @@ Pada layar mendatar setinggi maksimal 540 px, batasi lebar gantungan hingga 68sv
 
 ## Bagian 03 — Proyek
 
-Tombol utama About dan Skills selalu bertuliskan My Project atau Proyek Saya. Keduanya menuju `#projects`. Tampilkan karya dalam dua kolom mulai 760 px dan satu kolom pada layar lebih kecil.
+Tombol utama About dan Skills selalu bertuliskan My Project atau Proyek Saya. Keduanya menggulir ke `#project-folder` di akhir animasi Proyek. Tampilkan karya dalam dua kolom mulai 760 px dan satu kolom pada layar lebih kecil.
 
-## Bagian 04 — Proyek Mitra
+## Bagian 04 — Experience & Journey
 
-Tautkan titik keempat Orbit Rail ke `#partners`. Setiap gambar mewakili satu proyek berbeda. Tampilkan satu proyek utama dan enam proyek lain dengan nama masing-masing. Saat pilihan berubah, perbarui judul, deskripsi, gambar, jenis proyek, serta tautan GitHub bersama-sama. Tandai contoh tampilan hingga daftar mitra dan foto dikonfirmasi. Mulai 760 px, tempatkan gambar utama di kiri selebar 39% dan kisi tiga kolom dua baris di kanan. Di bawah 760 px, susun ringkasan, gambar utama, kisi dan navigasi secara vertikal.
+Gunakan lebar Profil. Posisikan judul dan deskripsi di tengah atas, dengan garis linimasa tepat di tengah halaman. Tandai UPI dan SMA dengan lingkaran merah besar dan tempatkan teks pendidikan di kiri garis. Tampilkan HIMARPL dan HIPMI PT UPI Cibiru sebagai dua titik kecil pada garis yang sama di antara dua penanda UPI, yaitu masa sekarang dan awal kuliah pada 2024. Tempatkan nama organisasi, tahun dan jabatan di kanan garis tanpa subjudul terpisah. Garis burgundy mengikuti guliran dan semua entri tetap terbaca saat gerakan terbatas. Gunakan nama asli institusi serta data pengalaman yang sudah dikonfirmasi.
 
-Gunakan token tema yang sama dengan bagian proyek. Pertahankan warna foto dan tampilkan tangkapan layar utama secara utuh. Simpan keterangan EN dan ID di `src/data.ts`. Pastikan status kemitraan dan izin publikasi dokumentasi sebelum menerbitkan.
+## Bagian 05 — Prestasi & Sertifikasi
 
-Saat bagian terlihat, munculkan elemen bertahap dengan selisih 65 ms. Saat pratinjau dipilih, tukar dengan gambar utama dan gunakan transisi 320 ms. Pertahankan navigasi tombol, panah keyboard dan Escape dalam tampilan besar. Hormati pengaturan pengurangan gerak.
+Tautkan Awards atau Prestasi ke `#achievements`. Gunakan filter All, Achievements, Professional, Committee, dan Training beserta padanan bahasa Indonesia. Pusatkan judul dan deskripsi di atas galeri perspektif. Gunakan logo penyelenggara, trofi, medali, dan lencana untuk mewakili entri katalog. Beberapa lambang bisa merujuk pada satu penghargaan. Pusatkan filter di atas kisi kartu. Filter menyaring galeri dan katalog sekaligus.
 
-## Bagian 05 — Kontak
+Gunakan pratinjau sertifikat horizontal dengan rasio 1,55 banding 1 seperti pada dialog. Di desktop, susun hingga empat baris berisi empat sertifikat. Perkecil ukuran, jarak, dan opasitas ke arah belakang. Hanya dua baris depan yang melayang. Di ponsel, batasi galeri hingga tiga baris berisi dua sertifikat. Tampilkan pantulan tipis hanya di baris depan. Aktifkan paralaks hanya untuk mouse di layar besar. Mulai animasi masuk saat galeri terlihat dan hentikan gerakan melayang di luar layar atau ketika dialog terbuka. Hormati pengaturan gerakan terbatas.
 
-Tombol Contact di beranda dan titik terakhir Orbit Rail menuju `#contact` setelah Proyek Mitra. Tempatkan lencana terminal berputar di kiri dan judul dua baris dengan ajakan mengirim email di kanan. Gunakan Space Grotesk miring berwarna burgundy untuk baris kedua. Di bawah garis pemisah, pasangkan panel identitas dan navigasi dengan panel sosial dan email. Pada lebar hingga 720 piksel, susun panel secara vertikal dengan kontak lebih dulu. Gunakan teks EN dan ID serta warna tema aktif. Matikan animasi masuk saat pengguna memilih gerakan terbatas.
+Lencana Best Staff Komisi di bawah jabatan HIMARPL pada Perjalanan membuka detail yang sama dengan kartu penghargaan. Pertahankan label contoh pada gambar hingga sertifikat asli tersedia. Tandai entri fiktif di daftar dan dialog.
+
+## Bagian 06 — Kontak
+
+Tombol Contact di beranda dan titik terakhir Orbit Rail menuju `#contact` setelah Prestasi & Sertifikasi. Tempatkan lencana terminal berputar di kiri dan judul dua baris dengan ajakan mengirim email di kanan. Gunakan Space Grotesk miring berwarna burgundy untuk baris kedua. Di bawah garis pemisah, pasangkan panel identitas dan navigasi dengan panel sosial dan email. Pada lebar hingga 720 piksel, susun panel secara vertikal dengan kontak lebih dulu. Gunakan teks EN dan ID serta warna tema aktif. Matikan animasi masuk saat pengguna memilih gerakan terbatas.
 
 Tautan `mailto:` dan tombol salin menggunakan alamat yang sama dari `src/data.ts`. Tampilkan konfirmasi singkat setelah menyalin. Jika browser menolak akses, seleksi alamat untuk disalin manual. Pertahankan target sentuh 44 piksel dan sembunyikan ikon amplop di bawah 390 piksel. Letakkan ikon GitHub, LinkedIn, dan Instagram di atas email. Saat hover atau fokus keyboard, tampilkan nama platform dan aksen burgundy. Batasi gerakan saat pengguna memilih gerakan terbatas. Letakkan tautan kembali ke atas sejajar dengan lokasi di atas kedua panel.
 
@@ -137,7 +141,7 @@ Simpan gambar detail di `public/projects/` dan pratinjau bernama sama di `public
 
 Pertahankan gantungan pada bidang 500 × 520. Pisahkan pengait dan tiap ornamen ke lapisan SVG sendiri dengan poros di (250, 151). Gerakkan lapisan lewat transformasi CSS dan aktifkan `will-change` hanya selama bergerak. Hentikan simulasi ketika diam atau keluar dari layar.
 
-Pasang kartu saat jarak ke Proyek kurang dari 1000 px dan galeri dalam 1200 px. Gunakan thumbnail untuk kartu dan foto kecil galeri. Pertahankan tinggi bagian sebelum kontennya dimuat. Hindari memperbarui transformasi kartu yang sudah tersimpan. Gunakan satu AudioContext bersama untuk gantungan dan folder.
+Pasang kartu saat jarak ke Proyek kurang dari 1000 px. Gunakan thumbnail untuk kartu. Pertahankan tinggi bagian sebelum kontennya dimuat. Hindari memperbarui transformasi kartu yang sudah tersimpan. Gunakan satu AudioContext bersama untuk gantungan dan folder.
 
 Pantau durasi frame melalui callback animasi yang aktif. Saat perangkat kewalahan, kurangi frekuensi pembaruan orbit, ayunan bebas, dan paralaks. Pertahankan respons tarikan langsung dan posisi kartu sesuai progres scroll. Uji scroll maju dan mundur dengan simulasi mobile 390 × 844, DPR 2, CPU 4× lebih lambat, jaringan 4 Mbps dan latensi 100 ms.
 
@@ -154,4 +158,4 @@ Jeda animasi dekoratif dan orbit di luar layar. Gunakan ulang buffer audio untuk
 
 Pada layar sentuh yang mendukung ViewTimeline, gunakan progres scroll untuk menggerakkan kartu dan paralaks. Pertahankan lintasan GSAP untuk browser lain dan mode tanpa gerak untuk prefers-reduced-motion. Uji scroll dua arah, halaman folder, perubahan ukuran, dan penutupan dialog.
 
-HTML dapat dipakai ulang selama 60 detik. Foto profil disimpan satu hari, pratinjau proyek serta foto mitra satu jam. Ganti nama aset saat perlu memperbaruinya segera. Pisahkan uji kunjungan dengan cache kosong dan kunjungan ulang.
+HTML dapat dipakai ulang selama 60 detik. Foto profil disimpan satu hari, pratinjau proyek satu jam. Ganti nama aset saat perlu memperbaruinya segera. Pisahkan uji kunjungan dengan cache kosong dan kunjungan ulang.

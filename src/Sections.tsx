@@ -1,23 +1,13 @@
-import { lazy, memo, Suspense, useRef } from 'react'
+import { memo } from 'react'
 import { usePageTransitions } from './pageTransitions'
 import Projects from './Projects'
-import { useInView } from 'motion/react'
-import './partners.css'
+import Journey from './Journey'
+import Achievements from './Achievements'
 import ContactSection from './ContactSection'
 
 export { gsap } from './pageTransitions'
 export { landingStart } from './useFolderIntro'
-export const Dialog = lazy(() => import('./ui/Dialog').then(module => ({ default: module.Dialog })))
-const PartnerGallery = lazy(() => import('./PartnerGallery'))
-
-function Partners() {
-  const ref = useRef<HTMLElement>(null)
-  const nearby = useInView(ref, { once: true, margin: '1200px 0px' })
-  return <section id="partners" ref={ref} className="partners" tabIndex={-1} aria-labelledby="partner-name">
-    {(nearby || location.hash === '#partners' || location.hash === '#contact') &&
-      <Suspense fallback={null}><PartnerGallery/></Suspense>}
-  </section>
-}
+export { Dialog } from './ui/Dialog'
 
 export const Sections = memo(function Sections({ muted }: { muted: boolean }) {
   usePageTransitions()
@@ -35,7 +25,8 @@ export const Sections = memo(function Sections({ muted }: { muted: boolean }) {
         </div>
       </div>
       <Projects muted={muted} />
-      <Partners />
+      <Journey />
+      <Achievements />
       <ContactSection />
     </>
   )
