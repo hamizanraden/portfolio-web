@@ -52,12 +52,13 @@ export default function Projects({ muted }: { muted: boolean }) {
   const current = projects[index]
   const section = useRef<HTMLElement>(null)
   // The sheets are absolutely positioned, so the runway stays measurable without them.
-  const loadArt = useInView(section, { once: true, margin: '220px 0px' })
+  const nearby = useInView(section, { once: true, margin: '620px 0px' })
+  const loadArt = nearby || matchMedia('(pointer: coarse)').matches
   const { fan, ready } = useFolderIntro(section, loadArt, index, filter, !!reduce, sound)
-  useEffect(() => {
-    if (ready) void loadDialog().catch(() => {})
-  }, [ready])
   const folderVisible = useInView(fan)
+  useEffect(() => {
+    if (ready && folderVisible) void loadDialog().catch(() => {})
+  }, [ready, folderVisible])
   useEffect(() => {
     if (turn || !restoreFanFocus.current) return
     restoreFanFocus.current = false

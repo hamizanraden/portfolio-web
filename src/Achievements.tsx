@@ -133,6 +133,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
   const { lang, sample } = useLabels()
   const stage = useRef<HTMLDivElement>(null)
   const visible = useInView(stage)
+  const nearby = useInView(stage, { once:true, margin:'1800px 0px' })
   const entered = useInView(stage, { once:true, amount:.1 })
   const reduce = useReducedMotion()
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 759px)').matches)
@@ -168,7 +169,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
   }
   const active = visible && !paused && !reduce
   const parallax = active && !compact && !leaving
-  return <div ref={stage} className="award-stage" data-active={active}
+  return <div ref={stage} className="award-stage" data-active={active} data-entered={entered || reduce}
     onPointerMove={parallax ? e => {
       if (e.pointerType !== 'mouse') return
       const box = e.currentTarget.getBoundingClientRect()
@@ -187,7 +188,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
       }}
       transition={{ duration:reduce ? 0 : .32, ease:[.4,0,.55,1] }}
       onAnimationComplete={phase => { if (phase === 'retreat') onRetreat() }}>
-      {(entered || reduce) && tiles.map(({entry, icon:Icon, key}, i) => {
+      {(nearby || entered || reduce) && tiles.map(({entry, icon:Icon, key}, i) => {
         const row = i < front ? 0 : 1 + Math.floor((i-front)/columns)
         const start = row ? front + (row-1)*columns : 0
         const count = row ? Math.min(columns, tiles.length-start) : front
@@ -196,11 +197,13 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
         const y = (compact ? [0,-98,-172][row] : [0,-95,-161,-205][row]) - (tiles.length === front ? 58 : 0)
         const scale = compact ? [1,.76,.54][row] : [1,.74,.49,.32][row]
         const name = entry.title[lang] + (entry.id === 'best' ? ' · HIMARPL' : ' · ' + sample)
-        return <motion.div key={key} className="award-position" data-row={row}
-          style={{ '--preview-scale': 1.38 / scale, '--preview-y': (-y * .32 / scale) + '%' } as CSSProperties}
-          initial={reduce ? false : { x:x*.55+'%', y:(y*.55-108)+'%', scale:scale*.55, opacity:0 }}
-          animate={{ x:x+'%', y:y+'%', scale, opacity:1 }}
-          transition={{duration:reduce ? 0 : .52, delay:reduce ? 0 : (i-start)*.018 + row*.028, ease:[.22,1,.36,1]}}>
+        return <div key={key} className="award-position" data-row={row}
+          style={{
+            '--preview-scale': 1.38 / scale, '--preview-y': (-y * .32 / scale) + '%',
+            '--from': 'translate(' + x*.55 + '%,' + (y*.55-108) + '%) scale(' + scale*.55 + ')',
+            transform: 'translate(' + x + '%,' + y + '%) scale(' + scale + ')',
+            animationDelay: ((i-start)*.018 + row*.028) + 's',
+          } as CSSProperties}>
           <div className="award-plane">
             <div className="award-float" style={{animationDelay: -i*.69+'s', animationDuration:3.8+i%4*.5+'s'}}>
               <button className="award-tile" data-mark={Icon ? entry.id : 'logo'} aria-label={name}
@@ -210,7 +213,7 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       })}
     </motion.div>
   </div>

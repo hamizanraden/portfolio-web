@@ -2,7 +2,12 @@ import { useLayoutEffect } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-gsap.registerPlugin(ScrollTrigger)
+export function nativeScene() {
+  return matchMedia('(pointer: coarse)').matches &&
+    typeof ViewTimeline !== 'undefined' && 'rangeStart' in Animation.prototype &&
+    CSS.supports('animation-range: contain 0px contain 1px')
+}
+
 export { gsap, ScrollTrigger }
 
 export function usePageTransitions() {
@@ -21,6 +26,19 @@ export function usePageTransitions() {
       compact: '(max-width: 960px)',
     }, ({ conditions }) => {
       if (!conditions?.motion) return
+      if (nativeScene() && CSS.supports('animation-timeline: view()') &&
+          CSS.supports('animation-range: exit-crossing 0% exit-crossing 100%')) {
+        const timeline = new ViewTimeline({ subject: document.getElementById('projects')! })
+        const fade = document.querySelector('.about-page')!.animate([
+          { opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-28px)' },
+        ], { timeline, rangeStart:'entry 55%', rangeEnd:'entry 100%', fill:'forwards',
+          easing:'cubic-bezier(.333333,0,.666667,.333333)' })
+        const drift = document.querySelector('.project-bridge .hero-dust')!.animate(
+          { translate:['0 6%', '0 -6%'] },
+          { timeline, rangeStart:'entry 0%', rangeEnd:'entry 100%', fill:'both' })
+        return () => { fade.cancel(); drift.cancel() }
+      }
+      gsap.registerPlugin(ScrollTrigger)
       const compact = conditions.compact
       if (!CSS.supports('(view-timeline-name: --hero) and (animation-range: exit-crossing 0% exit-crossing 100%)')) {
         const hero = gsap.timeline({

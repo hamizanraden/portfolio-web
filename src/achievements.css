@@ -28,6 +28,7 @@
 .award-detail { display:grid; gap:14px; margin-top:18px; line-height:1.6 }
 .award-detail p { color:var(--muted) }
 #achievements {
+  contain:layout style;
   padding:clamp(72px,10vh,120px) 0; min-height:100svh;
   background:radial-gradient(ellipse 55% 36% at 50% 36%,color-mix(in srgb,var(--accent) 10%,transparent),transparent);
 }
@@ -120,6 +121,8 @@
   .award-list strong,.award-meta { grid-column:2; margin:0 }
 }
 @media(prefers-reduced-motion:no-preference){
+  .award-stage[data-entered=false] .award-position { visibility:hidden }
+  .award-stage[data-entered=true] .award-position { animation:award-arrive .52s cubic-bezier(.22,1,.36,1) backwards }
   .award-list button { animation:award-in .35s ease-out backwards; transition:transform .27s,border-color .27s,box-shadow .27s }
   .award-list button:is(:hover,:focus-visible) { transform:translateY(-4px); border-color:var(--deep); box-shadow:0 8px 22px #9b40551f }
   .award-stage[data-active=true] :is([data-row="0"],[data-row="1"]) .award-float { animation:award-float ease-in-out infinite alternate }
@@ -148,6 +151,7 @@
     transform:translateY(-7%) scale(1.12);
   }
 }
+@keyframes award-arrive { from { opacity:0; transform:var(--from) } }
 @keyframes award-float { from { transform:translateY(-3%) } to { transform:translateY(4%) } }
 @keyframes award-in { from { opacity:0; transform:translateY(12px) } }
 @keyframes award-open { from { opacity:0; scale:.85 } }

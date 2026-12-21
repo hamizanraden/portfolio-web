@@ -38,7 +38,7 @@ export default memo(function Journey() {
       <ol className="journey-list">
         {education.map(({ logo, name, date, detail, organizations }) => (
           <li key={name}>
-            <div className="journey-node" aria-hidden="true"><img src={logo} alt="" loading="lazy" /></div>
+            <div className="journey-node" aria-hidden="true"><img src={logo} alt="" decoding="async" fetchPriority="low" /></div>
             <div className="journey-copy">
               <small>{date}</small>
               <h3>{name}</h3>
@@ -48,7 +48,7 @@ export default memo(function Journey() {
               <ul className="campus" aria-label={copy.organizations}>
                 {organizations.map(({ logo, year, name, role }) => (
                   <li key={name}>
-                    <span className="campus-icon" aria-hidden="true"><img src={logo} className={logo === hipmi ? "hipmi" : "himarpl"} alt="" loading="lazy" /></span>
+                    <span className="campus-icon" aria-hidden="true"><img src={logo} className={logo === hipmi ? "hipmi" : "himarpl"} alt="" decoding="async" fetchPriority="low" /></span>
                     <div className="campus-role">
                       <strong>{name}</strong>
                       <time dateTime={year}>{year}</time>

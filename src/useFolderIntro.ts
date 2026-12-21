@@ -1,5 +1,5 @@
 import { frameBudget } from './frameBudget'
-import { gsap, ScrollTrigger } from './pageTransitions'
+import { gsap, nativeScene, ScrollTrigger } from './pageTransitions'
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
@@ -174,10 +174,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
 
     // On touch screens the browser can follow the sticky section's scroll
     // timeline directly. Keep GSAP for desktop smoothing and older browsers.
-    const native = matchMedia('(pointer: coarse)').matches &&
-      typeof ViewTimeline !== 'undefined' && 'rangeStart' in Animation.prototype &&
-      CSS.supports('animation-range: contain 0px contain 1px')
-    const timeline = native ? new ViewTimeline({ subject: scene }) : null
+    const timeline = nativeScene() ? new ViewTimeline({ subject: scene }) : null
     let background: Animation[] = []
     function syncBackground() {
       if (!timeline) return
@@ -215,6 +212,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       }
       return offsets[key] = (hi + leadIn) / (1 + leadIn)
     }
+    let sceneTop = 0
     let distancePx = 0
     function fly(sheet: HTMLElement, delay: number, copy: boolean, side: number, tucked: boolean, depth: number) {
       const frames: Keyframe[] = []
@@ -248,6 +246,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
 
     function draw(p: number, force = false) {
       if (!force && p === last) return
+      if (finished && p < .98) force = true
       if (force) settled.clear()
       const end = p >= .98
       // Scope animated values to their consumers, not every descendant of the scene.
@@ -264,6 +263,8 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
         setDone(end)
       }
       if (end) {
+        for (const sheet of hidden) sheet.removeAttribute('data-parked')
+        hidden.clear()
         if (flights.size) clearFlights()
         last = p
         return
@@ -275,14 +276,27 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
         lastReveal = reveal
         scene.style.setProperty('--reveal', String(reveal))
       }
-      flap.style.setProperty('--hinge', -32 * hinge + 'deg')
-      caption.style.setProperty('--intro', String(1 - smooth((p - .54) / .115)))
-      info.style.setProperty('--copy', String(smooth((p - .84) / .135)))
+      if (force || (p !== last && Math.max(last, p) >= .665)) {
+        flap.style.setProperty('--hinge', -32 * hinge + 'deg')
+        info.style.setProperty('--copy', String(smooth((p - .84) / .135)))
+      }
+      if (force || (p !== last && Math.max(last, p) >= .54 && Math.min(last, p) <= .655)) {
+        caption.style.setProperty('--intro', String(1 - smooth((p - .54) / .115)))
+      }
 
       const head = headAt(p)
       function place(sheet: HTMLElement, step: number, copy: boolean, side = 0, tucked = false, depth = 1) {
         if (timeline) {
-          if (!flights.has(sheet)) fly(sheet, Math.round(head - step), copy, side, tucked, depth)
+          if (!flights.has(sheet)) {
+            // Only compile nearby flights. The first two are prepared before
+            // the ribbon enters, and fast seeks still reveal every visible card.
+            if (step < -1.5) {
+              hide(sheet)
+              return
+            }
+            if (hidden.delete(sheet)) sheet.removeAttribute('data-parked')
+            fly(sheet, Math.round(head - step), copy, side, tucked, depth)
+          }
           // Layer crossings happen outside the viewport. Only the lip changes radius.
           const z = !copy && step >= 16 ? depth : step >= 9 && step < 14 ? 30 : 10
           if (layers.get(sheet) !== z) {
@@ -332,18 +346,19 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
     }
 
     function measure() {
+      sceneTop = scene.getBoundingClientRect().top + window.scrollY
       distancePx = runway() - 1
       const box = root.getBoundingClientRect()
       const stage = pin.getBoundingClientRect()
       width = stage.width
       perspective = Math.max(650, width * .95)
       height = window.innerHeight
-      root.style.setProperty('--title-x', width / 2 + stage.left - box.left + 'px')
-      root.style.setProperty('--title-y', height * .49 + stage.top - box.top + 'px')
       cardWidth = sheets[0].offsetWidth
       cardHeight = sheets[0].offsetHeight
       originX = box.left - stage.left + sheets[0].offsetLeft + cardWidth / 2
       originY = box.top - stage.top + sheets[0].offsetTop + cardHeight * .75
+      root.style.setProperty('--title-x', width / 2 + stage.left - box.left + 'px')
+      root.style.setProperty('--title-y', height * .49 + stage.top - box.top + 'px')
       // The last turn sweeps over the folder and curls down into its mouth.
       // Undo the mobile zoom here so the arc stays inside the viewport.
       const portrait = clamp((height / width - .8) / 1.25)
@@ -382,23 +397,34 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
 
     // A restored scroll position can trigger onUpdate before the first refresh.
     measure()
-    // Let CSS handle sticky positioning and ScrollTrigger own the playhead.
-    const playhead = { progress: 0 }
-    const tween = gsap.to(playhead, {
-      progress: 1, ease: 'none', paused: true,
-      onUpdate: () => draw((1 + leadIn) * playhead.progress - leadIn),
-    })
-    const trigger = ScrollTrigger.create({
-      trigger: scene,
-      start: () => 'top ' + runway() * leadIn + 'px',
-      end: () => 'top -=' + (runway() - 1) + 'px',
-      animation: tween,
-      scrub: timeline ? true : .24,
-      onRefresh: measure,
-    })
+    // The compositor already drives each flight on mobile. Only synchronize
+    // the layer order, landing sounds and interactive state on scroll.
+    let stop: () => void
+    if (timeline) {
+      const update = () => draw(Math.max(-leadIn, Math.min(1, (window.scrollY - sceneTop) / distancePx)))
+      window.addEventListener('scroll', update, { passive:true })
+      stop = () => window.removeEventListener('scroll', update)
+    } else {
+      gsap.registerPlugin(ScrollTrigger)
+      const playhead = { progress: 0 }
+      const tween = gsap.to(playhead, {
+        progress: 1, ease: 'none', paused: true,
+        onUpdate: () => draw((1 + leadIn) * playhead.progress - leadIn),
+      })
+      const trigger = ScrollTrigger.create({
+        trigger: scene,
+        start: () => 'top ' + runway() * leadIn + 'px',
+        end: () => 'top -=' + (runway() - 1) + 'px',
+        animation: tween,
+        scrub: .24,
+        onRefresh: measure,
+      })
+      stop = () => { trigger.kill(); tween.kill() }
+    }
     let initialSize = true
     const observer = new ResizeObserver(() => {
-      if (!initialSize) ScrollTrigger.refresh()
+      if (!initialSize && !timeline) ScrollTrigger.refresh()
+      else if (!initialSize) measure()
       initialSize = false
     })
     observer.observe(pin)
@@ -409,8 +435,7 @@ export function useFolderIntro(section: RefObject<HTMLElement | null>, mounted: 
       background.forEach(a => a.cancel())
       scene.removeAttribute('data-native-flight')
       observer.disconnect()
-      trigger.kill()
-      tween.kill()
+      stop()
       impacts.forEach(animation => animation.cancel())
       hidden.forEach(sheet => sheet.removeAttribute('data-parked'))
     }

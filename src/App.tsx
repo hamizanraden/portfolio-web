@@ -133,6 +133,12 @@ function Header({ language, onLanguage, onProjects, ready }: {
   )
 }
 
+function warmMobileScene() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  return matchMedia('(pointer: coarse)').matches && !connection?.saveData &&
+    !matchMedia('(prefers-reduced-data: reduce)').matches
+}
+
 const MODE_DURATION = 12000
 
 function Details({ mode }: {mode: Mode}) {
@@ -190,6 +196,15 @@ export default function App() {
     function navigate() {
       if (location.hash === '#profile') onScroll()
       else if (location.hash && location.hash !== '#top') load()
+    }
+    // Don't mount the animation scene until the portrait is ready.
+    if (nativeHero && warmMobileScene()) {
+      const image = document.querySelector<HTMLImageElement>('.portrait-color')
+      image?.decode().then(() => {
+        if (events.signal.aborted) return
+        const frame = requestAnimationFrame(load)
+        events.signal.addEventListener('abort', () => cancelAnimationFrame(frame))
+      }).catch(() => { /* the proximity observer still handles scrolling */ })
     }
     nearby.observe(projects)
     if (nativeHero) {

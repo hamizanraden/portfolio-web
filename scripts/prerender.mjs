@@ -29,10 +29,30 @@ try {
     .replace(/url\((["']?)\.\//g, 'url($1./assets/')
   // The server-rendered portrait can paint without hydration. Keep module
   // discovery parallel but give the image priority on narrow connections.
-  const page = html
+  // Start low priority transfers after the hero image, without waiting for React.
+  const sceneFiles = assets.filter(file => /^(Sections|gsap)-.+\.(js|css)$/.test(file))
+  const warmScene = `<script>
+  if (matchMedia('(pointer: coarse)').matches && !navigator.connection?.saveData &&
+      !matchMedia('(prefers-reduced-data: reduce)').matches) {
+    document.querySelector('.portrait-color')?.decode().then(() => {
+      for (const file of ${JSON.stringify(sceneFiles)}) {
+        const link = document.createElement('link')
+        link.rel = file.endsWith('.css') ? 'preload' : 'modulepreload'
+        if (link.rel === 'preload') link.as = 'style'
+        link.fetchPriority = 'low'
+        link.crossOrigin = ''
+        link.href = './assets/' + file
+        document.head.append(link)
+      }
+    }).catch(() => {})
+  }
+  </script>`
+  const page = html.replace('</body>', warmScene + '</body>')
     .replaceAll('<link rel="modulepreload"', '<link rel="modulepreload" fetchpriority="low"')
     .replace('<script type="module"', '<script type="module" fetchpriority="low"')
-    .replace(sheet[0], () => '<style>' + css + '</style>')
+    // Keep a disabled link so Vite sees the inlined CSS as already present
+    // when preloading dialogs. Re-inserting @font-face forces a full relayout.
+    .replace(sheet[0], () => '<style>' + css + '</style><link rel="stylesheet" disabled href="./' + sheet[1] + '">')
   await writeFile('dist/index.html', page.replace(root, () => '<div id="root">' + markup + '</div>'))
 } finally {
   await vite.close()

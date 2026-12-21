@@ -1,4 +1,5 @@
 .journey {
+  contain:layout style;
   width:var(--profile-width); margin:auto; min-height:calc(100svh - 54px);
   padding-block:clamp(80px,12vh,148px);
   display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(44px,7vh,76px); align-content:center;
@@ -28,6 +29,7 @@
   margin:0; padding:0; list-style:none; position:relative;
 }
 .journey-list > li {
+  contain:layout style;
   position:relative; display:grid; grid-template-columns:var(--tracks);
   gap:28px var(--journey-gap);
 }
