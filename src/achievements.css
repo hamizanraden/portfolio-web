@@ -7,7 +7,12 @@
 }
 .award-paper[data-kind=professional] { --paper:#304356; --foil:#b6d7f4 }
 .award-paper[data-kind=training] { --paper:#403052; --foil:#dac2f8 }
-.award-paper[data-kind=committee] { --paper:#534235; --foil:#f5cca7 }
+img.award-paper, .award-tile img.award-paper {
+  display:block; aspect-ratio:1.414; object-fit:contain; background:transparent center/contain no-repeat;
+}
+.award-full span { display:flex; align-items:center; gap:4px; margin-top:10px; color:var(--deep); font-size:14px }
+.award-full:hover span { text-decoration:underline }
+.award-thumb { width:72px; aspect-ratio:1.414; object-fit:contain; border-radius:5px }
 .award-paper::before,.award-paper::after {
   content:""; position:absolute; z-index:-1; inset:5% 3.25%; border:1px solid color-mix(in srgb,var(--foil) 38%,transparent);
   border-radius:6px;
@@ -39,11 +44,11 @@
 .award-intro { color:var(--muted); text-align:center; line-height:1.6; text-wrap:balance }
 .award-stage {
   width:min(100%,1080px); margin:24px auto 12px; position:relative; isolation:isolate;
-  aspect-ratio:2.3; background:radial-gradient(ellipse 49% 24% at 50% 71%,color-mix(in srgb,var(--accent) 23%,transparent),transparent);
+  aspect-ratio:2.15; background:radial-gradient(ellipse 49% 24% at 50% 71%,color-mix(in srgb,var(--accent) 23%,transparent),transparent);
 }
 .award-layer { position:absolute; inset:0; isolation:isolate }
 .award-position {
-  width:19.5%; aspect-ratio:1.55; position:absolute; left:40.25%; bottom:17%; z-index:3;
+  width:19.5%; aspect-ratio:1.414; position:absolute; left:40.25%; bottom:17%; z-index:3;
   --depth:1;
 }
 .award-position[data-row="1"] { z-index:2; --depth:.55; --visibility:.76 }
@@ -62,7 +67,6 @@
 .award-inner [data-mark="web"] { --tile:#485879; --shine:#bbd9ff }
 .award-inner [data-mark="design"] { --tile:#765174; --shine:#f0c6fe }
 .award-inner [data-mark="ai"] { --tile:#455e64; --shine:#c4eee5 }
-.award-inner [data-mark="event"] { --tile:#90573d; --shine:#ffdaad }
 .award-inner [data-mark="best"] { color:#ffdda6 }
 .award-glyph svg { width:56%; height:56%; stroke-width:1.65 }
 .award-tile {
@@ -105,7 +109,7 @@
   .award-filters button { padding-inline:11px; font-size:13px }
 }
 @media(max-width:759px){
-  .award-stage { width:min(100%,440px); aspect-ratio:1.23; margin-block:16px 4px }
+  .award-stage { width:min(100%,440px); aspect-ratio:1.13; margin-block:16px 4px }
   .award-position { width:39%; left:30.5%; bottom:15% }
   .award-position[data-row="1"]:not(:hover,:focus-within) { --visibility:.68 }
   .award-position[data-row="0"] .award-tile { -webkit-box-reflect:below 4px linear-gradient(transparent 70%,#0002) }
@@ -117,6 +121,7 @@
   .award-list { grid-template-columns:1fr }
   .award-list button { gap:6px 12px; grid-template-rows:auto auto auto }
   .award-glyph { grid-row:1/4; width:40px; height:40px }
+  .award-thumb { grid-row:1/4; width:clamp(54px,18vw,84px) }
   .award-list button>svg { grid-column:3; grid-row:1/4 }
   .award-list strong,.award-meta { grid-column:2; margin:0 }
 }

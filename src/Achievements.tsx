@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
-import { Medal, BadgeCheck, BrainCircuit, Palette, CalendarDays, Terminal, ArrowUpRight, Award, CodeXml, Users, Trophy, PenTool } from 'lucide-react'
+import { Medal, BadgeCheck, BrainCircuit, Palette, Terminal, ArrowUpRight, Award, CodeXml, Users, Trophy, PenTool } from 'lucide-react'
 import { motion, useInView } from 'motion/react'
 import { useReducedMotion } from './useReducedMotion'
 import himarpl from '../assets/journey-himarpl.webp'
@@ -15,13 +15,35 @@ const categories = {
   training: ['Training', 'Pelatihan'],
 }
 type Filter = keyof typeof categories
+type Localized = readonly [string, string]
+
+function committee<const T extends string>(id: T, title: string, date: Localized,
+  role: Localized = ['Event Supervisor', 'Pengawas']) {
+  return {
+    id, category: 'committee', icon: Users, title: [title, title], date, role,
+    thumb: `./certificates/thumbs/${id}.webp`,
+    image: `./certificates/${id}.webp`,
+  } as const
+}
+
 const records = [
   { id: 'best', category: 'achievement', icon: Trophy, title: ['Best Commission Staff · Mid-Term', 'Best Staff Komisi · Setengah Periode'],
     description: ['HIMARPL recognized my work as a commission staff member at the midpoint of the 2026 term.', 'Aku menerima penghargaan Best Staff Komisi dari HIMARPL pada pertengahan periode kepengurusan 2026.'] },
+  committee('mabim-2026', 'MABIM RPL 2026', ['24 October 2026', '24 Oktober 2026']),
+  committee('odwh', 'One Day with HIMARPL 2026', ['19 August 2026', '19 Agustus 2026']),
+  committee('lpj', 'LPJ Setengah Periode HIMARPL 2026', ['11 August 2026', '11 Agustus 2026'],
+    ['Publication & Documentation Staff', 'Staf Divisi Publikasi Dokumentasi']),
+  committee('podcast', 'Podcast Teras 2026', ['20 June 2026', '20 Juni 2026']),
+  committee('technova', 'Technova 2026', ['30 May 2026', '30 Mei 2026']),
+  committee('workshop', 'Workshop RPL 2026', ['23 May 2026', '23 Mei 2026']),
+  committee('makrab', 'MAKRAB RPL 2026', ['11–12 April 2026', '11–12 April 2026']),
+  committee('starvion', 'STARVION 2026', ['2026', '2026']),
+  committee('funmatch', 'Funmatch HIMARPL 2025', ['10–16 November 2025', '10–16 November 2025'],
+    ['Public Relations Staff', 'Staff Divisi Hubungan Masyarakat']),
+  committee('mabim-2025', 'MABIM RPL 2025', ['2 September 2025', '2 September 2025'],
+    ['Logistics Division Member', 'Anggota Divisi Logistik']),
   { id: 'web', category: 'professional', icon: CodeXml, title: ['Web Development', 'Pengembangan Web'],
     description: ['Building responsive interfaces and connecting them to a REST API.', 'Membangun antarmuka responsif dan menghubungkannya dengan REST API.'] },
-  { id: 'event', category: 'committee', icon: Users, title: ['Campus Tech Festival', 'Festival Teknologi Kampus'],
-    description: ['Coordinating the speaker schedule and preparing the event programme.', 'Mengoordinasikan jadwal pembicara dan menyusun rangkaian acara.'] },
   { id: 'design', category: 'training', icon: PenTool, title: ['UI/UX Workshop', 'Lokakarya UI/UX'],
     description: ['From user interviews to testing an interactive mobile prototype.', 'Dari wawancara pengguna hingga pengujian prototipe aplikasi seluler.'] },
   { id: 'ai', category: 'training', icon: Award, title: ['AI Fundamentals', 'Dasar-Dasar AI'],
@@ -38,6 +60,9 @@ function useLabels() {
 function Certificate({ entry, seal = entry.icon }: { entry: Entry, seal?: typeof Trophy | null }) {
   const { lang, sample } = useLabels()
   const Seal = seal
+  if (entry.category === 'committee') {
+    return <img className="award-paper" src={entry.thumb} loading="lazy" decoding="async" alt="" />
+  }
   return <span className="award-paper" data-kind={entry.category} aria-hidden="true">
     <span className="award-seal">{Seal ? <Seal /> : <img src={himarpl} alt="" />}</span>
     <span className="award-type">{categories[entry.category][lang]}</span>
@@ -109,11 +134,20 @@ export function AwardDialog({ id, onClose, origin }: { id: Entry['id'], onClose:
 
   return <Dialog title={entry.title[lang]} onClose={dismiss} overlayRef={overlay}>
     <div ref={mount} className="award-detail" data-flight={origin ? '' : undefined}>
-      <Certificate entry={entry} seal={origin?.seal} />
-      <small>{id === 'best'
-        ? (lang ? 'HIMARPL · 2026 · Gambar sertifikat contoh' : 'HIMARPL · 2026 · Sample certificate image')
-        : (lang ? 'Data dan gambar contoh' : 'Sample entry and image')}</small>
-      <p>{entry.description[lang]}</p>
+      {entry.category === 'committee' ? <>
+        <a className="award-full" href={entry.image} target="_blank" rel="noopener noreferrer">
+          <img className="award-paper" src={entry.image} alt={entry.title[lang]}
+            style={{ backgroundImage: `url(${entry.thumb})` }} />
+          <span>{lang ? 'Buka ukuran penuh' : 'View full size'} <ArrowUpRight size={16} aria-hidden="true" /></span>
+        </a>
+        <p>{entry.role[lang]} · {entry.date[lang]}</p>
+      </> : <>
+        <Certificate entry={entry} seal={origin?.seal} />
+        <small>{id === 'best'
+          ? (lang ? 'HIMARPL · 2026 · Gambar sertifikat contoh' : 'HIMARPL · 2026 · Sample certificate image')
+          : (lang ? 'Data dan gambar contoh' : 'Sample entry and image')}</small>
+        <p>{entry.description[lang]}</p>
+      </>}
     </div>
   </Dialog>
 }
@@ -122,7 +156,7 @@ type Show = (entry: Entry, button: HTMLButtonElement, seal?: typeof Trophy | nul
 
 // Secondary emblems point to the same records as the catalog, never extra credentials.
 const emblems = [
-  { id:'web', icon:BadgeCheck }, { id:'event', icon:CalendarDays },
+  { id:'web', icon:BadgeCheck },
   { id:'best', icon:null }, { id:'design', icon:Palette },
   { id:'ai', icon:BrainCircuit }, { id:'best', icon:Medal }, { id:'web', icon:Terminal },
 ] as const
@@ -160,13 +194,6 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
     return entry && (!compact || !icon) ? [{entry, icon, key:'extra-' + i}] : []
   })
   const tiles = [...items, ...extras].slice(0, limit)
-  // Fill the distant row with existing samples only in the full desktop gallery.
-  if (!compact && entries.length === records.length) {
-    for (const item of items) {
-      if (tiles.length === limit) break
-      tiles.push({ ...item, key:'rear-' + item.key })
-    }
-  }
   const active = visible && !paused && !reduce
   const parallax = active && !compact && !leaving
   return <div ref={stage} className="award-stage" data-active={active} data-entered={entered || reduce}
@@ -194,9 +221,9 @@ function Gallery({ filter, entries, show, paused, leaving, onRetreat }: {
         const count = row ? Math.min(columns, tiles.length-start) : front
         const column = i - start - (count-1)/2
         const x = column * (compact ? [132,100,76][row] : [128,94,63,42][row])
-        const y = (compact ? [0,-98,-172][row] : [0,-95,-161,-205][row]) - (tiles.length === front ? 58 : 0)
+        const y = (compact ? [0,-101,-177][row] : [0,-99,-168,-213][row]) - (tiles.length === front ? 58 : 0)
         const scale = compact ? [1,.76,.54][row] : [1,.74,.49,.32][row]
-        const name = entry.title[lang] + (entry.id === 'best' ? ' · HIMARPL' : ' · ' + sample)
+        const name = entry.title[lang] + ' · ' + (entry.category === 'committee' ? entry.role[lang] : entry.id === 'best' ? 'HIMARPL' : sample)
         return <div key={key} className="award-position" data-row={row}
           style={{
             '--preview-scale': 1.38 / scale, '--preview-y': (-y * .32 / scale) + '%',
@@ -262,11 +289,13 @@ export default function Achievements() {
           const Icon = entry.icon
           return <li key={entry.id}>
             <button aria-haspopup="dialog" onClick={e=>show(entry,e.currentTarget)} style={{animationDelay:i*.04+'s'}}>
-              <span className="award-glyph" data-mark={entry.id}><Icon aria-hidden="true"/></span>
+              {entry.category === 'committee'
+                ? <img className="award-thumb" src={entry.thumb} loading="lazy" decoding="async" alt="" />
+                : <span className="award-glyph" data-mark={entry.id}><Icon aria-hidden="true"/></span>}
               <small>{categories[entry.category][lang]}</small>
               <ArrowUpRight aria-hidden="true"/>
               <strong>{entry.title[lang]}</strong>
-              <span className="award-meta">{entry.id === 'best' ? 'HIMARPL · 2026' : sample}</span>
+              <span className="award-meta">{entry.category === 'committee' ? entry.role[lang] : entry.id === 'best' ? 'HIMARPL · 2026' : sample}</span>
             </button>
           </li>
         })}
