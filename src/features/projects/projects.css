@@ -488,7 +488,7 @@
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 28%);
+  mask-image: linear-gradient(transparent, #000 28%, #000 80%, transparent);
   opacity: 0.52;
 }
 .dark .project-sky {

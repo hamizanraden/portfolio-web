@@ -4,10 +4,33 @@ import Projects from '../features/projects/Projects'
 import Journey from '../features/journey/Journey'
 import Achievements from '../features/achievements/Achievements'
 import ContactSection from '../features/contact/ContactSection'
+import '../styles/sectionTransitions.css'
 
 export { gsap } from './pageTransitions'
 export { landingStart } from '../features/projects/useFolderIntro'
 export { Dialog } from '../ui/Dialog'
+
+function SectionTransition({ to }: { to: 'journey' | 'achievements' | 'contact' }) {
+  return (
+    <div className="section-blend" aria-hidden="true">
+      <div className="section-transition" data-to={to}>
+        <div className="hero-dust" />
+        {/* Projects already has its own wave just above the fold. */}
+        {to !== 'journey' && (
+          <svg viewBox="0 0 1200 200" preserveAspectRatio="none" fill="none">
+            {Array.from({ length: 10 }, (_, i) => (
+              <path
+                key={i}
+                vectorEffect="non-scaling-stroke"
+                d={`M 0 ${20 + 8 * i} C 350 ${220 - 6 * i} 735 ${12 + 3 * i} 1200 ${175 - 11 * i}`}
+              />
+            ))}
+          </svg>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export const Sections = memo(function Sections({ muted }: { muted: boolean }) {
   usePageTransitions()
@@ -29,8 +52,11 @@ export const Sections = memo(function Sections({ muted }: { muted: boolean }) {
         </div>
       </div>
       <Projects muted={muted} />
+      <SectionTransition to="journey" />
       <Journey />
+      <SectionTransition to="achievements" />
       <Achievements />
+      <SectionTransition to="contact" />
       <ContactSection />
     </>
   )
