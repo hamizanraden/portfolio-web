@@ -137,12 +137,13 @@
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   /* The cover button stays fixed while its front flap hinges outward. */
-  .work-fan .work-sheet{
+  /* The orbit owns translate throughout expansion and return. */
+  .work-fan:where([data-expanded=false][data-returning=false]) .work-sheet{
     translate:0 var(--sheet-lift,0px);
     transition:translate .42s cubic-bezier(.22,1,.36,1);
   }
-  .work-fan .work-sheet:enabled:hover,
-  .work-fan:not(:has(button:hover)) .work-sheet:focus-visible{
+  .work-fan:where([data-expanded=false][data-returning=false]) .work-sheet:enabled:hover,
+  .work-fan:where([data-expanded=false][data-returning=false]):not(:has(button:hover)) .work-sheet:focus-visible{
     translate:0 max(-10px,-1.6cqw);
   }
   .work-flap{
