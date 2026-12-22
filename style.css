@@ -351,11 +351,18 @@ main{isolation:isolate}
 .contact-link{border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 @media(hover:hover){.contact-link:hover{color:var(--deep)}}
 
-.pending-section{min-height:100svh}
+.pending-section{min-height:100svh;padding:80px max(7%, (100% - 1080px)/2);line-height:1.6}
+.pending-section h2{font:700 clamp(32px,5vw,60px) Space,sans-serif;margin-bottom:24px}
+.pending-section article{margin-bottom:24px}
+.pending-section a{color:var(--deep);text-decoration:underline}
+.pending-section>a{display:block;width:fit-content;margin-block:12px}
 /* Avoid a native smooth scroll continuing past the target during hydration. */
 html:has(.pending-section:target){scroll-behavior:auto;overflow-anchor:none}
 @media(prefers-reduced-motion:no-preference){
   #projects.pending-section{min-height:calc(100svh + max(3450px,505svh))}
+}
+@media(scripting:none){
+  .pending-section,#projects.pending-section{min-height:auto}
 }
 
 /* Wait for the first orbit measurement before showing the cards. */

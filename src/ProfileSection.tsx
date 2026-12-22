@@ -8,10 +8,9 @@ import './profile.css'
 const tools = [
   ['JavaScript', null], ['TypeScript', null], ['PHP', null],
   ['Python', null], ['C++', null], ['React', null],
-  ['Laravel', null], ['Blade', FileCode2], ['Alpine.js', null],
+  ['Laravel', null], ['Blade', FileCode2],
   ['Tailwind CSS', null], ['MySQL', null], ['Vite', null],
-  ['GSAP', null], ['Leaflet', null], ['Streamlit', null],
-  ['Plotly', null], ['Phaser', Gamepad2], ['Godot', null], ['Figma', null],
+  ['Streamlit', null], ['Phaser', Gamepad2], ['Figma', null],
 ] as const
 
 // Keep the labels and icon slots in the initial HTML. Fetch the SVG paths

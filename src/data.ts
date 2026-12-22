@@ -70,12 +70,6 @@ const projectCatalog = [
     id: 'Cari tempat makan di sekitar kampus, jelajahi hidden gem dan menu tanggal tua, atau bagi tagihan bareng teman.',
   },
   {
-    name: 'Virtual AI Office', repo: 'virtual-ai-office', preview: 'office', category: 'Simulation',
-    type: 'Isometric Simulation', tags: ['Phaser', 'JavaScript', 'Vite'],
-    en: 'Explore a pixel art office, select an AI team member and follow their tasks as they move between rooms.',
-    id: 'Jelajahi kantor bergaya pixel art, pilih anggota tim AI, dan pantau tugas mereka saat berpindah ruangan.',
-  },
-  {
     name: 'F.R.I.D.A.Y', repo: 'F.R.I.D.A.Y', preview: 'friday', category: 'Web',
     type: 'Campus Portal', tags: ['React', 'TypeScript', 'Laravel'],
     en: 'A portal for UPI Cibiru students to check class schedules and manage campus borrowing requests.',
@@ -118,17 +112,29 @@ const projectCatalog = [
     id: 'Masukkan fungsi untuk mencari antiturunannya atau tentukan batas bawah dan atas untuk menghitung integral tentu.',
   },
   {
-    name: 'Saku', category: 'UI/UX', preview: 'saku',
-    type: 'Mobile UI · Concept', tags: ['Mobile UI', 'Fintech', 'iOS'],
-    en: 'A sample finance app design for tracking spending, checking your balance and setting savings goals.',
-    id: 'Contoh desain aplikasi keuangan untuk memantau pengeluaran, mengecek saldo, dan mengatur target tabungan.',
+    name: 'TaMan Biru Mobile', category: 'UI/UX', preview: 'tamanbiru',
+    type: 'Mobile App Design', tags: ['Figma', 'Mobile UI', 'Campus Community'],
+    en: 'TaMan Biru was my first UI/UX project. I designed a campus discussion app where students can ask questions in their study program and browse posts by semester. The dashboard highlights the three most active contributors.',
+    id: 'TaMan Biru adalah proyek UI/UX pertamaku. Aku merancang aplikasi diskusi kampus agar mahasiswa bisa bertanya di forum program studi dan melihat diskusi per semester. Dasbornya menampilkan tiga kontributor teraktif.',
+  },
+  {
+    name: 'siJalur', category: 'UI/UX', preview: 'sijalur',
+    type: 'Mobile App Design', tags: ['Figma', 'Mobile UI', 'Public Transit'],
+    en: 'I designed siJalur to help people plan trips around Bandung. The map shows bus and train routes, and the bus screen lets riders choose a route, date and number of seats before searching for departures.',
+    id: 'Aku merancang siJalur untuk membantu pengguna merencanakan perjalanan di Bandung. Peta menampilkan jalur bus dan kereta. Di layar bus, pengguna bisa memilih rute, tanggal, dan jumlah kursi sebelum mencari jadwal.',
+  },
+  {
+    name: 'PathPlanner', category: 'UI/UX', preview: 'pathplanner',
+    type: 'Mobile App Design', tags: ['Figma', 'Mobile UI', 'Route Planning'],
+    en: 'I designed PathPlanner to help travelers compare routes across different modes of transport. Each option shows the travel time, total fare and transfers, with delay reports alongside the affected route.',
+    id: 'Aku merancang PathPlanner agar pengguna bisa membandingkan rute yang menggabungkan beberapa moda transportasi. Tiap pilihan menampilkan waktu tempuh, total biaya, dan titik transit. Laporan keterlambatan tampil langsung di rute terkait.',
   },
 ]
 
 function projectList(language: 'en' | 'id') {
   return projectCatalog.map(({ en, id, ...project }) => ({
     ...project, description: language === 'en' ? en : id,
-    type: language === 'id' && project.category === 'UI/UX' ? 'UI Mobile · Konsep' : project.type,
+    type: language === 'id' && project.category === 'UI/UX' ? 'Desain Aplikasi Mobile' : project.type,
   }))
 }
 
@@ -158,7 +164,14 @@ const englishModes: Mode[] = [
 ]
 
 const en = {
-  mockup: { screens: ['Spending', 'Home', 'Goals'], all: 'All screens', title: 'Design concept', tags: 'Design focus' },
+  mockup: {
+    screens: {
+      tamanbiru: ['Splash', 'Dashboard', 'RPL forum'],
+      sijalur: ['Splash', 'Route map', 'Bus search'],
+      pathplanner: ['Onboarding', 'Home', 'Fastest route'],
+    },
+    all: 'All screens', tags: 'Design focus',
+  },
   journey: {
     badge: 'Best Commission Staff · Mid-Term', label: 'Education & organizations', title: 'Experience', second: 'Journey',
     intro: 'I study software engineering at UPI Cibiru. Outside the classroom, I explore how technology and entrepreneurship come together.',
@@ -175,10 +188,10 @@ const en = {
     intro: 'I’m a software engineering student at Universitas Pendidikan Indonesia in Bandung. I’m interested in how the pieces of a web or mobile app fit together, from the backend to the interface. I’m also exploring where AI can make a task easier.',
     story: 'I usually start with a sketch in Figma. Then I build a small working version and try it out. My favorite part is spotting where a user might hesitate and making the next step clearer.',
   },
-  modes: englishModes, projects: projectList('en'), title: 'Portfolio',
+  modes: englishModes, projects: projectList('en'), title: 'Web Development & UI/UX Portfolio',
   language: 'Language', light: 'Switch to light mode', dark: 'Switch to dark mode',
   navigation: 'Main menu', more: 'View Details',
-  folder: { collapse: 'Close project folder', expand: 'Open project folder', all: 'All', filter: 'Filter projects', enableSound: 'Scroll with ↓ to enable sound', touchSound: 'Tap anywhere for sound', scroll: 'Scroll to explore', view: 'View Project', cover: 'App preview', source: 'View on GitHub', simulation: 'Simulation', stack: 'Tech stack' },
+  folder: { collapse: 'Close project folder', expand: 'Open project folder', all: 'All', filter: 'Filter projects', enableSound: 'Scroll with ↓ to enable sound', touchSound: 'Tap anywhere for sound', scroll: 'Scroll to explore', view: 'View Project', cover: 'App preview', source: 'View on GitHub', stack: 'Tech stack' },
   projectTitle: 'My Projects', contact: 'Contact', close: 'Close',
   reach: {
     socials: 'Find me online', heading: 'Let’s build', emphasis: 'together', action: 'Get in touch',
@@ -188,7 +201,14 @@ const en = {
   photo: 'Portrait of Raden Hamizan Rizky Kusuma',
 }
 const id: typeof en = {
-  mockup: { screens: ['Pengeluaran', 'Beranda', 'Target'], all: 'Semua layar', title: 'Konsep desain', tags: 'Fokus desain' },
+  mockup: {
+    screens: {
+      tamanbiru: ['Pembuka', 'Dasbor', 'Forum RPL'],
+      sijalur: ['Pembuka', 'Peta rute', 'Cari bus'],
+      pathplanner: ['Pembuka', 'Menu utama', 'Rute tercepat'],
+    },
+    all: 'Semua layar', tags: 'Fokus desain',
+  },
   journey: {
     badge: 'Best Staff Komisi · Setengah Periode', label: 'Pendidikan & organisasi', title: 'Pengalaman', second: 'Perjalanan',
     intro: 'Aku belajar Rekayasa Perangkat Lunak di UPI Cibiru. Di luar kelas, aku juga mendalami hubungan antara teknologi dan kewirausahaan.',
@@ -205,10 +225,10 @@ const id: typeof en = {
     intro: 'Aku mahasiswa Rekayasa Perangkat Lunak di Universitas Pendidikan Indonesia, Bandung. Aku tertarik mempelajari cara kerja aplikasi web dan mobile, mulai dari backend hingga desain antarmuka. Aku juga ingin tahu kapan AI bisa mempermudah tugas pengguna.',
     story: 'Biasanya aku mulai dari sketsa di Figma, lalu membuat dan mencoba prototipe sederhana. Bagian favoritku adalah menemukan momen saat pengguna mungkin ragu dan membuat langkah berikutnya lebih jelas.',
   },
-  modes: indonesianModes, projects: projectList('id'), title: 'Portofolio',
+  modes: indonesianModes, projects: projectList('id'), title: 'Portofolio Pengembangan Web & UI/UX',
   language: 'Bahasa', light: 'Aktifkan tema terang', dark: 'Aktifkan tema gelap',
   navigation: 'Menu utama', more: 'Lihat Detail',
-  folder: { collapse: 'Tutup folder proyek', expand: 'Buka folder proyek', all: 'Semua', filter: 'Filter proyek', enableSound: 'Gulir dengan ↓ untuk suara', touchSound: 'Ketuk layar untuk suara', scroll: 'Gulir untuk menjelajah', view: 'Lihat Proyek', cover: 'Pratinjau aplikasi', source: 'Lihat di GitHub', simulation: 'Simulasi', stack: 'Teknologi' },
+  folder: { collapse: 'Tutup folder proyek', expand: 'Buka folder proyek', all: 'Semua', filter: 'Filter proyek', enableSound: 'Gulir dengan ↓ untuk suara', touchSound: 'Ketuk layar untuk suara', scroll: 'Gulir untuk menjelajah', view: 'Lihat Proyek', cover: 'Pratinjau aplikasi', source: 'Lihat di GitHub', stack: 'Teknologi' },
   projectTitle: 'Proyek Saya', contact: 'Kontak', close: 'Tutup',
   reach: {
     socials: 'Media sosial', heading: 'Yuk, bikin', emphasis: 'bersama', action: 'Kirim email', intro: 'Punya ide proyek atau mau tanya tentang karyaku? Kirim email ke aku.',

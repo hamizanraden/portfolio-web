@@ -308,7 +308,7 @@ export default function Projects({ muted }: { muted: boolean }) {
         {categories.map(category => (
           <button key={category} aria-pressed={requested === category}
             onClick={() => changeFilter(category)}>
-            {category === 'All' ? folder.all : category === 'Simulation' ? folder.simulation : category}
+            {category === 'All' ? folder.all : category}
           </button>
         ))}
       </div>

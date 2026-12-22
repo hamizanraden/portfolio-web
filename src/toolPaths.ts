@@ -1,6 +1,6 @@
 import {
-  siAlpinedotjs, siCplusplus, siFigma, siGodotengine, siGsap, siJavascript,
-  siLaravel, siLeaflet, siMysql, siPhp, siPlotly, siPython, siReact,
+  siCplusplus, siFigma, siJavascript,
+  siLaravel, siMysql, siPhp, siPython, siReact,
   siStreamlit, siTailwindcss, siTypescript, siVite,
 } from 'simple-icons'
 
@@ -12,14 +12,9 @@ export const paths = {
   'C++': siCplusplus.path,
   'React': siReact.path,
   'Laravel': siLaravel.path,
-  'Alpine.js': siAlpinedotjs.path,
   'Tailwind CSS': siTailwindcss.path,
   'MySQL': siMysql.path,
   'Vite': siVite.path,
-  'GSAP': siGsap.path,
-  'Leaflet': siLeaflet.path,
   'Streamlit': siStreamlit.path,
-  'Plotly': siPlotly.path,
-  'Godot': siGodotengine.path,
   'Figma': siFigma.path,
 }

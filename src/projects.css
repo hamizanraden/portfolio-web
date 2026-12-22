@@ -248,15 +248,25 @@
 .phone-cover{
   display:flex;align-items:center;justify-content:center;gap:4%;
   width:100%;aspect-ratio:5/3;overflow:hidden;isolation:isolate;
-  background:radial-gradient(ellipse at 55% 120%,#7457c9,transparent 68%),
-    linear-gradient(125deg,#d9cffa,#b8a1ef 62%,#9480df)
+  background:radial-gradient(ellipse at 55% 120%,#90283e,transparent 68%),
+    linear-gradient(125deg,#ffe3db,#e6a19c 62%,#bd6269)
+}
+.phone-cover[data-project="pathplanner"]{
+  --screen-ratio:412/917;
+  background:radial-gradient(ellipse at 55% 120%,#00483f,transparent 68%),
+    linear-gradient(125deg,#dcfaf2,#78d8c8 62%,#008b7c)
+}
+.phone-cover[data-project="tamanbiru"]{
+  --screen-ratio:412/917;
+  background:radial-gradient(ellipse at 55% 120%,#095978,transparent 68%),
+    linear-gradient(125deg,#e6fbff,#8ad9eb 62%,#389bc0)
 }
 .phone-shell{
-  width:21%;aspect-ratio:390/844;position:relative;border-radius:16% / 7.4%;
-  background:#171521;padding:.68%;box-shadow:0 1px 1px #ffffff75 inset,0 9px 14px -6px #241b5eaa;
+  display:block;width:21%;position:relative;border-radius:16% / 7.4%;border:0;
+  background:#181316;padding:.68%;box-shadow:0 1px 1px #ffffff75 inset,0 9px 14px -6px #551425aa;
   transform:translateY(6%) rotate(-6deg)
 }
-.phone-shell img{display:block;width:100%;border-radius:13.5% / 6.24%}
+.phone-shell img{display:block;width:100%;aspect-ratio:var(--screen-ratio,428/926);border-radius:13.5% / 6.24%}
 .phone-shell:before{
   content:"";position:absolute;left:35%;top:3%;width:30%;height:3.8%;
   border-radius:50px;background:#100f16
@@ -264,7 +274,9 @@
 .phone-shell:nth-child(2){width:24%;transform:translateY(-1%);z-index:1}
 .phone-shell:nth-child(3){transform:translateY(6%) rotate(6deg)}
 .phone-cover[data-zoom=true]{aspect-ratio:auto;padding:16px 0}
-.phone-cover[data-zoom=true] .phone-shell{width:min(72%,27dvh);padding:4px;transform:none}
+.phone-cover[data-zoom=true] .phone-shell{width:min(90%,28dvh);padding:4px;transform:none;cursor:zoom-in;border-radius:5% / 2.3%}
+.phone-cover[data-zoom=true] img{border-radius:4% / 1.85%}
+.phone-cover[data-zoom=true] .phone-shell:before{display:none}
 .phone-tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:16px 8px 0}
 .phone-tabs button{padding:9px 12px;border-radius:24px;font-size:12px}
 .phone-tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}

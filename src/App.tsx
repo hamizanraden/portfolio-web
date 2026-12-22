@@ -3,7 +3,7 @@ import { ArrowDown, ArrowRight, Menu, X } from 'lucide-react'
 import BlurText from './ui/BlurText'
 import type { Language, Mode } from './data'
 import { Fragment, Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { translations, CopyContext, useCopy } from './data'
+import { translations, CopyContext, useCopy, socialProfiles, email } from './data'
 import Icon from './Icon'
 import ProjectOrbit from './ProjectOrbit'
 import ProfileSection from './ProfileSection'
@@ -236,7 +236,7 @@ export default function App() {
   const { modes } = copy
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = 'Raden Hamizan Rizky Kusuma — ' + copy.title
+    document.title = 'Raden Hamizan Rizky Kusuma | ' + copy.title
   }, [language, copy])
   const [selected, setSelected] = useState(0)
   const [warmSkills, setWarmSkills] = useState(false)
@@ -416,9 +416,29 @@ export default function App() {
         </button>
       ) : (
         <>
-          {['projects','journey','achievements','contact'].map(id =>
-            <section className="pending-section" aria-busy="true" id={id} key={id}/>
-          )}
+          <section className="pending-section" id="projects">
+            <h2>{copy.projectTitle}</h2>
+            {copy.projects.map(project => <article key={project.preview}>
+              <h3>{project.repo
+                ? <a href={`https://github.com/hamizanraden/${project.repo}`}>{project.name}</a>
+                : project.name} · {project.type}</h3>
+              <p>{project.description}</p>
+            </article>)}
+          </section>
+          <section className="pending-section" id="journey">
+            <h2>{copy.rail.journey}</h2>
+            <p>{copy.journey.intro}</p>
+          </section>
+          <section className="pending-section" id="achievements">
+            <h2>{copy.rail.awards}</h2>
+            <p>{copy.journey.badge} · HIMARPL 2026</p>
+          </section>
+          <section className="pending-section" id="contact">
+            <h2>{copy.contact}</h2>
+            <a href={`mailto:${email}`}>{email}</a>
+            {Object.entries(socialProfiles).map(([name, url]) =>
+              <a key={name} href={url} rel="me">{name}</a>)}
+          </section>
         </>
       )}
       </main>

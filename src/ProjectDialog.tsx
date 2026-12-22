@@ -3,7 +3,7 @@ import { ArrowUpRight, FolderOpen, X } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useCopy } from './data'
-import ProjectArt, { MobileGallery } from './ProjectArt'
+import ProjectArt, { isMobilePreview, MobileGallery } from './ProjectArt'
 
 type Props = {
   floating?: boolean
@@ -113,10 +113,10 @@ export default function ProjectDialog({ index, card, floating, onDismiss, onFini
         </div>
         <div className="project-body">
           <div className="project-preview">
-            {project.category === 'UI/UX' ? <MobileGallery preview={project.preview}/> : <ProjectArt preview={project.preview}/>}
+            {isMobilePreview(project.preview) ? <MobileGallery preview={project.preview}/> : <ProjectArt preview={project.preview}/>}
           </div>
           <div className="project-info">
-            <small>{project.repo ? project.type : mockup.title + ' · ' + project.category}</small>
+            <small>{project.type}{!project.repo && ' · ' + project.category}</small>
             <Dialog.Title>{project.name}{!project.name.endsWith('.') && <span aria-hidden="true">.</span>}</Dialog.Title>
             <Dialog.Description>{project.description}</Dialog.Description>
             <h3>{project.repo ? folder.stack : mockup.tags}</h3>
