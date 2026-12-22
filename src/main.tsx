@@ -1,13 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import App from './App'
-import './intro.css'
+import './styles/intro.css'
 
-import '../style.css'
-import './pixelCursor'
+import './styles/global.css'
+import './app/pixelCursor'
 
 const root = document.getElementById('root')!
-const app = <StrictMode><App /></StrictMode>
+const app = (
+  <StrictMode>
+    <App />
+  </StrictMode>
+)
 function hydrate() {
   hydrateRoot(root, app)
 }

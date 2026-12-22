@@ -7,7 +7,11 @@ export default function BlurText({ text }: { text: string }) {
       {text.split(' ').map((word, index) => (
         <Fragment key={word}>
           {index > 0 && ' '}
-          <span className="inline-block reveal-word" aria-hidden="true" style={{animationDelay: index * 80 + "ms"}}>
+          <span
+            className="inline-block reveal-word"
+            aria-hidden="true"
+            style={{ animationDelay: index * 80 + 'ms' }}
+          >
             {word}
           </span>
         </Fragment>

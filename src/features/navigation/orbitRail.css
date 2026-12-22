@@ -1,0 +1,97 @@
+html:has(.orbit-rail) {
+  scrollbar-width: none;
+}
+body#top {
+  scroll-margin-top: 20px;
+}
+.orbit-rail {
+  position: fixed;
+  z-index: 10;
+  right: max(5px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.orbit-rail::before,
+.rail-fill {
+  content: '';
+  position: absolute;
+  inset-block: 22px;
+  width: 1px;
+  background: var(--line);
+}
+.rail-fill {
+  background: var(--deep);
+  transform-origin: top;
+  transform: scaleY(0);
+  pointer-events: none;
+}
+.orbit-rail a {
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 44px;
+  border-radius: 12px;
+}
+.orbit-rail a::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.orbit-rail a[aria-current]::before {
+  background: var(--deep);
+  outline: 1px solid var(--deep);
+  outline-offset: 5px;
+  box-shadow: 0 0 0 5px var(--bg);
+}
+.orbit-rail span {
+  visibility: hidden;
+  position: absolute;
+  right: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font:
+    500 12px JetBrains,
+    monospace;
+  pointer-events: none;
+}
+.orbit-rail a:focus-visible span {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .orbit-rail a:hover span {
+    visibility: visible;
+  }
+  .orbit-rail a:hover::before {
+    background: var(--deep);
+  }
+}
+@media (max-width: 700px) {
+  .orbit-rail {
+    right: env(safe-area-inset-right);
+  }
+  .orbit-rail a {
+    width: 24px;
+  }
+  .orbit-rail a[aria-current]::before {
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+}
+@media (forced-colors: active) {
+  html:has(.orbit-rail) {
+    scrollbar-width: auto;
+  }
+  .orbit-rail a::before {
+    border: 1px solid LinkText;
+  }
+}
